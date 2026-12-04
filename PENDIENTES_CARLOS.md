@@ -22,7 +22,7 @@ select (select count(*) from inv_activos) as activos, (select count(*) from inv_
 
 ## 2. Cuando `sandbox/alejo` pase a `main` (producción)
 
-1. Revisar y unir el pull request de `sandbox/alejo` a `main`.
+1. ~~Unir `sandbox/alejo` a `main`.~~ **Hecho por Carlos el 03/12/2026** (main quedó en `9f882c3`).
 2. En el Supabase de producción (`xsbfohfjqkjwyubzxqbf`) correr, en este orden, los pasos **19, 20, 21, 22, 23,
    24, 25, 26, 27, 28, 29, 30 y 31** de `supabase/steps/`. Sin ellos, las actas nuevas fallan en producción.
 3. Cargar el inventario con `importar_inventario.sql` (lo tiene Alejo; **no está en el repositorio** porque trae
