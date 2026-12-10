@@ -295,7 +295,7 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
       )}
 
       {editando && (
-        <Modal title={`Estado actual — ${vehiculo.placa}`} onClose={() => !editando.guardando && setEditando(null)} wide>
+        <Modal title={`Estado actual — ${vehiculo.placa}`} onClose={() => !editando.guardando && setEditando(null)} wide conEscape={false}>
           <p className="text-sm text-slate-500 mb-3">
             Cómo está el vehículo hoy. Al guardar queda como el estado actual; el anterior se conserva en el historial.
           </p>

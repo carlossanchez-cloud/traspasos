@@ -294,7 +294,7 @@ export default function Actas() {
       )}
 
       {creating && (
-        <Modal title={`Nueva acta: ${tipoActa(form)}`} onClose={() => setCreating(false)} wide>
+        <Modal title={`Nueva acta: ${tipoActa(form)}`} onClose={() => setCreating(false)} wide conEscape={false}>
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Tipo">
               <p className={`${inputCls} bg-slate-100 text-slate-700 font-bold normal-case`}>{tipoActa(form)}</p>

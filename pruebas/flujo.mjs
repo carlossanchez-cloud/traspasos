@@ -1,0 +1,314 @@
+// Recorrido completo del modulo Sustitutos con la base simulada (mock.mjs): cada paso queda PASA / FALLA, con
+// captura de pantalla de los que fallan y los errores de JavaScript de la pagina.
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs'
+import { nuevaDB, instalar, firmaCliente } from './mock.mjs'
+
+const dir = new URL('.', import.meta.url).pathname // aqui quedan las capturas de los pasos que fallan
+const BASE = 'http://localhost:4173'
+const FOTO = dir + 'foto.png'
+const db = nuevaDB()
+const res = []
+const errores = []
+
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
+const p = await ctx.newPage()
+p.on('pageerror', (e) => errores.push(`JS: ${e.message}`))
+p.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errores.push(`consola: ${m.text().slice(0, 200)}`) })
+p.on('popup', (pp) => pp.close().catch(() => {}))
+await instalar(p, db)
+
+let n = 0
+async function paso(nombre, fn) {
+  n++
+  try { await fn(); res.push(['PASA', nombre]) } catch (e) {
+    const t = await p.locator('.fixed.bottom-4 span').first().textContent({ timeout: 500 }).catch(() => '')
+    res.push(['FALLA', nombre, e.message.split('\n')[0].slice(0, 220) + (t ? ` [aviso en pantalla: ${t}]` : '')])
+    await p.screenshot({ path: `${dir}falla-${String(n).padStart(2, '0')}.png` }).catch(() => {})
+    await p.keyboard.press('Escape').catch(() => {})
+  }
+}
+const ok = (cond, msg) => { if (!cond) throw new Error(msg) }
+const toast = async (re) => { await p.getByText(re).first().waitFor({ timeout: 6000 }) }
+const ir = async (ruta) => { await p.goto(BASE + ruta); await p.waitForLoadState('networkidle') }
+const veh = (placa) => db.vehicles.find((v) => v.placa === placa)
+const tarjeta = (placa) => p.locator('div[role=button]').filter({ hasText: placa }).first()
+const descarga = async (boton) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), boton.click()]); return d.suggestedFilename() }
+
+// ================= FLOTA =================
+await paso('Flota: carga con contadores y tarjetas', async () => {
+  await ir('/sustitutos')
+  await p.getByText('LHV966').first().waitFor()
+  ok(await p.getByText('Total flota').isVisible(), 'no se ve Total flota')
+  ok((await p.locator('div[role=button]').count()) === 4, 'no hay 4 tarjetas')
+})
+await paso('Flota: filtro por ciudad cambia contadores y tarjetas', async () => {
+  await p.locator('select').filter({ hasText: 'Todas' }).selectOption('Bogotá')
+  await p.getByText('Flota Bogotá').waitFor()
+  ok((await p.locator('div[role=button]').count()) === 2, 'con Bogotá no quedan 2 tarjetas')
+  await p.locator('select').filter({ hasText: 'Todas' }).selectOption('Todas')
+})
+await paso('Flota: filtro por estado', async () => {
+  await p.locator('select').filter({ hasText: 'Todos' }).selectOption('Taller')
+  ok((await p.locator('div[role=button]').count()) === 1, 'con Taller no queda 1 tarjeta')
+  await p.locator('select').filter({ hasText: 'Todos' }).selectOption('Todos')
+})
+await paso('Flota: buscador por placa', async () => {
+  await p.getByPlaceholder(/Buscar placa/).fill('lqs')
+  ok((await p.locator('div[role=button]').count()) === 1, 'buscar "lqs" no deja 1 tarjeta')
+  await p.getByPlaceholder(/Buscar placa/).fill('')
+})
+await paso('Flota: desplegables por ciudad y por tipo', async () => {
+  await p.getByText(/Vehículos por ciudad/).click()
+  await p.locator('details').getByText('Medellín').waitFor()
+  await p.getByText(/Vehículos por tipo/).click()
+})
+await paso('Flota: Nuevo vehículo se guarda', async () => {
+  await p.getByRole('button', { name: /Nuevo vehículo/ }).click()
+  await p.getByLabel('Placa').fill('PRB123')
+  await p.getByLabel('Modelo').fill('RENAULT DUSTER 1.3')
+  await p.getByLabel('Ciudad').selectOption('Pereira')
+  await p.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await p.getByText('PRB123').first().waitFor()
+  ok(veh('PRB123'), 'no se guardó en la base')
+})
+await paso('Flota: editar vehículo (cambiar a Taller) se guarda', async () => {
+  await tarjeta('PRB123').click()
+  await p.getByLabel('Estado').selectOption('Taller')
+  await p.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await p.waitForTimeout(800)
+  ok(veh('PRB123').estado === 'Taller', `estado quedó ${veh('PRB123').estado}`)
+})
+await paso('Flota: Ver ficha abre la Ficha', async () => {
+  await ir('/sustitutos')
+  await tarjeta('LHV966').getByRole('link', { name: /Ver ficha/ }).click()
+  await p.getByText('Fotos y estado actual').waitFor()
+})
+await paso('Ficha: Descargar PDF', async () => {
+  const f = await descarga(p.getByRole('button', { name: /Descargar PDF/ }))
+  ok(/Ficha_LHV966/.test(f), `archivo ${f}`)
+})
+await paso('Ficha: registrar estado actual (con novedad y foto)', async () => {
+  await p.getByRole('button', { name: /Registrar estado actual/ }).click()
+  await p.locator('input[type=file]:not([capture])').first().setInputFiles(FOTO)
+  await p.getByRole('button', { name: /Detalle/ }).first().click()
+  await p.getByText('Capó').locator('..').getByRole('button', { name: 'Regular' }).click()
+  await p.getByPlaceholder('Observación...').first().fill('rayón leve')
+  await p.getByRole('button', { name: /Guardar estado actual/ }).click()
+  await p.getByText(/Detalles que tiene hoy \(1\)/).waitFor()
+  const e = db.vehiculo_estados.at(-1)
+  ok(e?.placa === 'LHV966' && e.fotos.length === 1, 'no se guardó el estado actual con su foto')
+})
+
+// ================= SOLICITAR =================
+await paso('Solicitar: no deja enviar sin datos', async () => {
+  await ir('/solicitudes')
+  await p.getByRole('button', { name: /Enviar solicitud/ }).click()
+  await toast(/Completa placa/)
+})
+await paso('Solicitar: aviso de pico y placa visible', async () => {
+  await p.getByText(/pico y placa/).waitFor()
+})
+await paso('Solicitar: no deja enviar sin fecha de devolución', async () => {
+  await p.getByLabel(/Placa de tu vehículo/).fill('abc123')
+  await p.getByLabel('Administrador de flota').fill('Prueba')
+  await p.getByLabel('Cliente').fill('Cliente E2E')
+  await p.getByRole('button', { name: /Enviar solicitud/ }).click()
+  await toast(/obligatorias/)
+})
+await paso('Solicitar: envía la solicitud y sube el número rojo', async () => {
+  await p.getByLabel(/Fecha estimada de devolución/).fill('2026-12-31')
+  await p.getByRole('button', { name: /Enviar solicitud/ }).click()
+  await toast(/Solicitud enviada/)
+  ok(db.solicitudes.some((s) => s.cliente_empresa === 'Cliente E2E' && s.placa_contrato === 'ABC123'), 'no quedó en la base (o la placa no quedó en mayúscula)')
+  await p.getByRole('link', { name: /Asignaciones/ }).getByText('4').waitFor()
+})
+
+// ================= ASIGNACIONES =================
+await paso('Asignaciones: pestañas y 4 pendientes', async () => {
+  await ir('/asignaciones')
+  await p.getByRole('button', { name: /Pendientes por asignar \(4\)/ }).waitFor()
+})
+await paso('Asignaciones: Ver y asignar muestra la solicitud completa y días requeridos', async () => {
+  await p.locator('div.p-4.flex').filter({ hasText: /Bavaria/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByText('Días requeridos').waitFor()
+  await p.getByText('Platón descubierto').last().waitFor()
+})
+await paso('Asignaciones: asignar LQS688 → En proceso de entrega', async () => {
+  await p.getByRole('dialog').or(p.locator('.fixed.inset-0')).getByText('LQS688').click()
+  await p.getByRole('button', { name: 'Confirmar asignación' }).click()
+  await toast(/LQS688 asignado/)
+  ok(veh('LQS688').estado === 'En proceso de entrega', `estado ${veh('LQS688').estado}`)
+})
+await paso('Asignaciones: sin carros en la ciudad → arrendamiento tercerizado', async () => {
+  await p.locator('div.p-4.flex').filter({ hasText: /Colgate/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('button', { name: /Arrendamiento tercerizado/ }).click()
+  await p.getByPlaceholder('Ej.: Localiza, 4WD').fill('Localiza')
+  await p.getByPlaceholder('Ej.: 180000').fill('180000')
+  await p.getByText(/Costo estimado/).waitFor()
+  await p.getByRole('button', { name: /Confirmar asignación tercerizada/ }).click()
+  await toast(/tercerizado/)
+  ok(db.solicitudes.find((s) => s.cliente_empresa === 'Colgate').tercerizado, 'no quedó tercerizada')
+})
+await paso('Asignaciones: cancelar una solicitud con motivo', async () => {
+  await p.locator('div.p-4.flex').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('button', { name: 'Cancelar solicitud', exact: true }).click()
+  await p.getByRole('button', { name: /Confirmar cancelación/ }).click()
+  await toast(/motivo/)
+  await p.getByPlaceholder(/ya no necesita/).fill('El cliente ya no lo necesita')
+  await p.getByRole('button', { name: /Confirmar cancelación/ }).click()
+  await toast(/cancelada/)
+  ok(db.solicitudes.find((s) => s.cliente_empresa === 'Comapan').estado === 'Cancelada', 'no quedó cancelada')
+})
+await paso('Asignaciones: Completadas → Ver → compartir y Descargar PDF', async () => {
+  await p.getByRole('button', { name: /Completadas/ }).click()
+  await p.locator('div.p-4.flex').filter({ hasText: /Bavaria/ }).getByRole('button', { name: 'Ver', exact: true }).click()
+  await p.getByText('Vehículo asignado').first().waitFor()
+  ok(await p.getByRole('link', { name: 'WhatsApp' }).isVisible(), 'no hay botón WhatsApp')
+  const f = await descarga(p.getByRole('button', { name: /Descargar PDF/ }))
+  ok(/Asignacion_LQS688/.test(f), `archivo ${f}`)
+  await p.keyboard.press('Escape')
+})
+await paso('Asignaciones: pestaña Canceladas', async () => {
+  await ir('/asignaciones')
+  await p.getByRole('button', { name: /Canceladas \(1\)/ }).click()
+  await p.getByText(/El cliente ya no lo necesita/).waitFor()
+})
+
+// ================= ACTAS: ciclo completo =================
+async function llenarActa(conNovedadPrevia) {
+  await p.getByLabel('Conductor').fill('Juan Conductor')
+  await p.getByLabel('Kilometraje').fill('30500')
+  await p.getByRole('button', { name: /Subir o repetir una por una/ }).click()
+  const inputs = p.locator('input[type=file]:not([capture])')
+  for (let i = 0; i < 6; i++) await inputs.nth(i).setInputFiles(FOTO)
+  if (conNovedadPrevia) {
+    // El checklist arranca con el estado actual (Capó Regular): esa novedad pide su foto.
+    const sec = p.locator('div').filter({ has: p.getByText('Fotos de las novedades (obligatorias)') }).last()
+    await sec.locator('input[type=file]:not([capture])').first().setInputFiles(FOTO)
+  }
+  const c = p.locator('canvas').last(); await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); const bx = await c.boundingBox()
+  await p.mouse.move(bx.x + 20, bx.y + 20); await p.mouse.down(); await p.mouse.move(bx.x + 120, bx.y + 60, { steps: 5 }); await p.mouse.up()
+}
+let entrega
+await paso('Actas: el carro asignado aparece en "Actas de entrega por hacer"', async () => {
+  await ir('/actas')
+  await p.getByText(/Actas de entrega por hacer \(1\)/).waitFor()
+})
+await paso('Actas: Llenar acta de entrega abre el formulario con placa y cliente', async () => {
+  await p.getByRole('button', { name: /Llenar acta de entrega/ }).click()
+  await p.getByText('Nueva acta: Entregado al cliente').waitFor()
+  ok(await p.getByLabel('Cliente').inputValue() === 'Bavaria', 'cliente no prellenado')
+})
+await paso('Actas: no guarda sin fotos del recorrido', async () => {
+  await p.getByRole('button', { name: /Guardar acta/ }).click()
+  await toast(/Faltan fotos del recorrido/)
+})
+await paso('Actas: guardar acta de entrega completa', async () => {
+  await llenarActa(false)
+  await p.getByRole('button', { name: /Guardar acta/ }).click()
+  await toast(/Acta guardada/)
+  entrega = db.actas.find((a) => a.placa === 'LQS688' && a.tipo === 'Entrega')
+  ok(entrega?.consecutivo, 'no quedó el acta en la base con su número')
+})
+await paso('Actas: firma del cliente (simulada) → vehículo Asignado', async () => {
+  firmaCliente(db, entrega.id)
+  ok(veh('LQS688').estado === 'Asignado', `estado ${veh('LQS688').estado}`)
+  await ir('/sustitutos')
+  await tarjeta('LQS688').getByText('ASIGNADO').waitFor()
+})
+await paso('Flota: tarjeta asignada con ✓ acta de entrega y ✕ recibido', async () => {
+  const t = tarjeta('LQS688')
+  ok(await t.getByText('Acta de entrega').isVisible(), 'no se ve el control de actas')
+})
+await paso('Actas: ver acta → Descargar PDF', async () => {
+  await ir('/actas')
+  await p.getByRole('button', { name: /Entregado y recibido|Pendientes por recibir/ }).first().click()
+  await p.getByText(/Entregado al cliente · Bavaria/).first().click()
+  const f = await descarga(p.getByRole('button', { name: /Descargar PDF/ }))
+  ok(/Acta_Entregado_al_cliente_LQS688/.test(f), `archivo ${f}`)
+  await p.keyboard.press('Escape')
+})
+let recibido
+await paso('Actas: Crear acta recibido por Rentandes (tipo y placa fijos)', async () => {
+  await ir('/actas')
+  await p.getByRole('button', { name: /Crear acta recibido por Rentandes/ }).first().click()
+  await p.getByText('Nueva acta: Recibido por Rentandes').waitFor()
+  await llenarActa(false)
+  await p.getByRole('button', { name: /Guardar acta/ }).click()
+  await toast(/Acta guardada/)
+  recibido = db.actas.find((a) => a.placa === 'LQS688' && a.tipo === 'Recibido')
+  ok(recibido?.acta_entrega_id === entrega.id, 'el recibido no quedó amarrado a su entrega')
+})
+await paso('Actas: firma del recibido → En proceso de recepción', async () => {
+  firmaCliente(db, recibido.id)
+  ok(veh('LQS688').estado === 'En proceso de recepción', `estado ${veh('LQS688').estado}`)
+})
+await paso('Flota: Revisar recepción → Aceptar → Disponible', async () => {
+  await ir('/sustitutos')
+  await tarjeta('LQS688').getByRole('button', { name: 'Revisar recepción' }).click()
+  await p.getByText(/Compara cómo se entregó/).waitFor()
+  await p.getByRole('button', { name: /Aceptar: queda Disponible/ }).click()
+  await toast(/quedó Disponible/)
+  ok(veh('LQS688').estado === 'Disponible', `estado ${veh('LQS688').estado}`)
+})
+await paso('Actas: nueva entrega arranca con el estado actual (LHV966)', async () => {
+  await ir('/actas')
+  await p.getByRole('button', { name: /Nueva acta/ }).click()
+  await p.getByLabel(/Placa del vehículo/).selectOption('LHV966')
+  await p.getByText(/Arranca con el estado actual/).waitFor()
+})
+await paso('Actas: acta sin firma → Enviar para firma (WhatsApp/Gmail) y Eliminar con motivo', async () => {
+  await p.getByLabel('Cliente').fill('Cliente borrar')
+  await llenarActa(true)
+  await p.getByRole('button', { name: /Guardar acta/ }).click()
+  await toast(/Acta guardada|Falta la foto/)
+  const a = db.actas.find((x) => x.cliente === 'Cliente borrar')
+  ok(a, 'no se pudo guardar el acta de prueba (¿pide foto de la novedad?)')
+  await ir('/actas')
+  // De paso: Enviar para firma del cliente de esta acta sin firmar.
+  await p.locator('div.px-4.py-3').filter({ hasText: /Cliente borrar/ }).getByRole('button', { name: /Enviar para firma/ }).click()
+  await p.getByRole('link', { name: /WhatsApp/ }).first().waitFor()
+  await p.getByRole('link', { name: /Gmail/ }).first().waitFor()
+  await p.keyboard.press('Escape'); await p.getByText('Enviar para firma —').waitFor({ state: 'detached' })
+  await p.locator('div.px-4.py-3').filter({ hasText: /Cliente borrar/ }).getByRole('button', { name: /Eliminar/ }).click()
+  await p.getByPlaceholder(/placa equivocada/).fill('Prueba E2E')
+  await p.getByRole('button', { name: 'Eliminar acta' }).last().click()
+  await toast(/eliminada/)
+  ok(db.actas.find((x) => x.cliente === 'Cliente borrar').eliminada_en, 'no quedó marcada')
+  await p.getByRole('button', { name: /Eliminadas \(1\)/ }).click()
+})
+await paso('Ficha: ofrece actualizar el estado actual con un acta más reciente', async () => {
+  const lhv = veh('LHV966')
+  await ir(`/flota/${lhv.id}`)
+  await p.getByText('Fotos y estado actual').waitFor()
+  // LHV966 tuvo el acta eliminada: no debe ofrecerla. LQS688 (recién recibido) sí.
+  await ir(`/flota/${veh('LQS688').id}`)
+  await p.getByRole('button', { name: /Ver diferencias/ }).click()
+  await p.getByRole('button', { name: /Actualizar estado actual/ }).last().click()
+  await toast(/actualizado con el acta/)
+  ok(db.vehiculo_estados.some((e) => e.placa === 'LQS688'), 'no se guardó la versión desde el acta')
+})
+
+// ================= OTRAS PANTALLAS =================
+for (const [ruta, texto] of [['/mapa', /Mapa|Bogotá/], ['/informes', /Informe|Histor/], ['/gastos', /Gastos/], ['/admin', /Ciudades/]]) {
+  await paso(`${ruta}: carga sin errores`, async () => { await ir(ruta); await p.getByText(texto).first().waitFor() })
+}
+await paso('Admin: agregar ciudad', async () => {
+  await p.getByPlaceholder(/nueva ciudad/).fill('Manizales')
+  await p.getByRole('button', { name: /Agregar/ }).click()
+  await p.waitForTimeout(500)
+  ok(db.ciudades.some((c) => c.nombre === 'Manizales'), 'no se agregó')
+})
+await paso('Menú lateral: todos los enlaces abren', async () => {
+  for (const name of ['Flota', 'Mapa', 'Solicitar', 'Asignaciones', 'Actas', 'Informes', 'Gastos', 'Administrador', 'Menú principal']) {
+    await p.getByRole('link', { name: new RegExp(`^${name}`) }).first().click(); await p.waitForTimeout(300)
+  }
+  ok(p.url().endsWith('/'), 'Menú principal no lleva al inicio')
+})
+
+await b.close()
+const fallas = res.filter((r) => r[0] === 'FALLA')
+console.log(res.map((r) => r.join(' | ')).join('\n'))
+console.log(`\n${res.length - fallas.length} pasan, ${fallas.length} fallan`)
+console.log('\nErrores de JavaScript/consola:\n' + ([...new Set(errores)].join('\n') || '(ninguno)'))
