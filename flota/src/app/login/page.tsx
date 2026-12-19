@@ -12,9 +12,9 @@ const ERRORES: Record<string, string> = {
   google: 'Google no respondió. Intenta de nuevo.',
 }
 
-// Acceso de prueba: entra como un usuario de cada rol sin Google. Solo con DEV_LOGIN=1 y nunca en producción (la
-// imagen Docker corre en modo producción, así que ahí no existe aunque alguien deje DEV_LOGIN=1).
-const accesoPrueba = () => process.env.DEV_LOGIN === '1' && process.env.NODE_ENV !== 'production'
+// Acceso de prueba: entra como un usuario de cada rol sin Google. Encendido en `npm run dev` (se apaga con
+// DEV_LOGIN=0) y nunca en producción: la imagen Docker corre en modo producción, así que ahí no existe.
+const accesoPrueba = () => process.env.NODE_ENV !== 'production' && process.env.DEV_LOGIN !== '0'
 
 async function entrarPrueba(form: FormData) {
   'use server'
