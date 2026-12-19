@@ -7,54 +7,54 @@ export type Modulo = { id: string; href: string; titulo: string; icono: string; 
 
 export const MODULOS: Modulo[] = [
   {
-    id: 'sustitutos', href: '/sustitutos', titulo: 'Sustitutos', icono: 'Car',
+    id: 'sustitutos', href: '/sustitutos', titulo: 'Sustitutos', icono: 'flota',
     texto: 'Flota de vehículos sustitutos: mapa, solicitudes, asignaciones, actas e informes.',
     pantallas: [
-      { href: '/sustitutos', titulo: 'Flota', icono: 'Car' },
-      { href: '/sustitutos/mapa', titulo: 'Mapa', icono: 'Map' },
-      { href: '/sustitutos/solicitar', titulo: 'Solicitar', icono: 'ClipboardPlus' },
-      { href: '/sustitutos/asignaciones', titulo: 'Asignaciones', icono: 'ClipboardCheck', soloAdmin: true, contador: 'pendientes' },
-      { href: '/sustitutos/actas', titulo: 'Actas', icono: 'FileSignature' },
-      { href: '/sustitutos/informes', titulo: 'Informes', icono: 'ChartColumn' },
-      { href: '/sustitutos/gastos', titulo: 'Gastos', icono: 'Receipt' },
+      { href: '/sustitutos', titulo: 'Flota', icono: 'flota' },
+      { href: '/sustitutos/mapa', titulo: 'Mapa', icono: 'mapa' },
+      { href: '/sustitutos/solicitar', titulo: 'Solicitar', icono: 'solicitar' },
+      { href: '/sustitutos/asignaciones', titulo: 'Asignaciones', icono: 'asignaciones', soloAdmin: true, contador: 'pendientes' },
+      { href: '/sustitutos/actas', titulo: 'Actas', icono: 'actas' },
+      { href: '/sustitutos/informes', titulo: 'Informes', icono: 'informes' },
+      { href: '/sustitutos/gastos', titulo: 'Gastos', icono: 'gastos' },
     ],
   },
   {
-    id: 'inventario', href: '/inventario', titulo: 'Inventario', icono: 'Boxes',
+    id: 'inventario', href: '/inventario', titulo: 'Inventario', icono: 'inventario',
     texto: 'Activos recuperados en venta o recolocación: parte técnica y comercial.',
     pantallas: [
-      { href: '/inventario', titulo: 'Resumen', icono: 'LayoutDashboard' },
-      { href: '/inventario/tecnico', titulo: 'Técnico', icono: 'Wrench' },
-      { href: '/inventario/comercial', titulo: 'Comercial', icono: 'Handshake' },
+      { href: '/inventario', titulo: 'Resumen', icono: 'resumen' },
+      { href: '/inventario/tecnico', titulo: 'Técnico', icono: 'tecnico' },
+      { href: '/inventario/comercial', titulo: 'Comercial', icono: 'comercial' },
     ],
   },
   {
-    id: 'gestion-flota', href: '/gestion-flota', titulo: 'Gestión de flota', icono: 'Gauge', soloAdmin: true,
+    id: 'gestion-flota', href: '/gestion-flota', titulo: 'Gestión de flota', icono: 'gestion-flota', soloAdmin: true,
     texto: 'Mantenimiento, kilometraje adicional, costos de repuestos, documentos, rentabilidad y KPIs.',
     pantallas: [
-      { href: '/gestion-flota/mantenimiento', titulo: 'Gestión de mantenimiento', icono: 'Wrench', texto: 'Mantenimientos de la flota: cuándo toca, qué se hizo, dónde y cuánto costó.' },
-      { href: '/gestion-flota/kilometraje-adicional', titulo: 'Cobro por kilometraje adicional', icono: 'Gauge', texto: 'Kilómetros recorridos por encima de lo pactado en el contrato y lo que se le cobra al cliente.' },
-      { href: '/gestion-flota/costos-repuestos', titulo: 'Costos de repuestos', icono: 'Tag', texto: 'Guía de precios: busca un repuesto por vehículo y mira cuánto se ha pagado y dónde.' },
-      { href: '/gestion-flota/gestion-documental', titulo: 'Gestión documental', icono: 'FileText', texto: 'Documentos de cada vehículo en un solo lugar.' },
-      { href: '/gestion-flota/rentabilidad', titulo: 'Rentabilidad por vehículo', icono: 'TrendingUp', texto: 'Lo que deja cada vehículo: ingresos frente a sus costos.' },
-      { href: '/gestion-flota/kpis', titulo: 'KPIs de flota', icono: 'ChartColumn', texto: 'Todas las métricas de la flota en un solo lugar, también por gestor de flota.' },
+      { href: '/gestion-flota/mantenimiento', titulo: 'Gestión de mantenimiento', icono: 'mantenimiento', texto: 'Mantenimientos de la flota: cuándo toca, qué se hizo, dónde y cuánto costó.' },
+      { href: '/gestion-flota/kilometraje-adicional', titulo: 'Cobro por kilometraje adicional', icono: 'kilometraje', texto: 'Kilómetros recorridos por encima de lo pactado en el contrato y lo que se le cobra al cliente.' },
+      { href: '/gestion-flota/costos-repuestos', titulo: 'Costos de repuestos', icono: 'repuestos', texto: 'Guía de precios: busca un repuesto por vehículo y mira cuánto se ha pagado y dónde.' },
+      { href: '/gestion-flota/gestion-documental', titulo: 'Gestión documental', icono: 'documental', texto: 'Documentos de cada vehículo en un solo lugar.' },
+      { href: '/gestion-flota/rentabilidad', titulo: 'Rentabilidad por vehículo', icono: 'rentabilidad', texto: 'Lo que deja cada vehículo: ingresos frente a sus costos.' },
+      { href: '/gestion-flota/kpis', titulo: 'KPIs de flota', icono: 'kpis', texto: 'Todas las métricas de la flota en un solo lugar, también por gestor de flota.' },
     ],
   },
   {
-    id: 'operaciones', href: '/operaciones', titulo: 'Operaciones', icono: 'ClipboardList',
+    id: 'operaciones', href: '/operaciones', titulo: 'Operaciones', icono: 'operaciones',
     texto: 'Inspecciones de activos nuevos: actas de entrega y recibido.',
     pantallas: [
-      { href: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'ClipboardList', texto: 'Actas de entrega y recibido de los activos nuevos: estado, fotos y firmas de cada inspección.' },
+      { href: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'inspecciones', texto: 'Actas de entrega y recibido de los activos nuevos: estado, fotos y firmas de cada inspección.' },
     ],
   },
   {
-    id: 'recobros', href: '/recobros', titulo: 'Recobros', icono: 'FileText',
+    id: 'recobros', href: '/recobros', titulo: 'Recobros', icono: 'recobros',
     texto: 'Informes de recobro con su historial: buscar, filtrar, corregir y guardar cada versión sin sobrescribir la anterior.',
     pantallas: [],
   },
 ]
 
-export const ADMIN: Pantalla = { href: '/admin', titulo: 'Administrador', icono: 'Shield', soloAdmin: true }
+export const ADMIN: Pantalla = { href: '/admin', titulo: 'Administrador', icono: 'admin', soloAdmin: true }
 
 export const moduloDe = (path: string) => MODULOS.find((m) => path === m.href || path.startsWith(m.href + '/')) ?? null
 export const puedeVer = (rol: Rol, x: { soloAdmin?: boolean }) => !x.soloAdmin || rol === 'admin'

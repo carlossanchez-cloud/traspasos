@@ -53,3 +53,10 @@ h1, h2, h3 { font-family: var(--font-titulo); letter-spacing: -0.01em; }
 @keyframes aparecer { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
 .aparecer { animation: aparecer .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .aparecer { animation: none; } }
+
+/* Íconos duotono (Phosphor): el relleno toma --duo; por defecto un menta suave sobre fondos claros.
+   En una capa para que una utilidad como [--duo:...] pueda cambiarlo. */
+@layer components {
+  .duo { --duo: var(--color-menta-200); }
+  .duo [opacity] { fill: var(--duo); opacity: 1; }
+}

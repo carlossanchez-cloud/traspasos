@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { exigirUsuario } from '@/server/auth/sesion'
 import { MODULOS, puedeVer } from '@/lib/navegacion'
+import { ArrowRight } from '@phosphor-icons/react/dist/ssr'
 import { Icono } from '@/components/icono'
 import { Etiqueta } from '@/components/ui/etiqueta'
 import { Encabezado } from '@/components/ui/varios'
@@ -22,11 +23,10 @@ export default async function PaginaModulo({ params }: { params: Promise<{ modul
       <Encabezado titulo={m.titulo} descripcion={m.texto} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {m.pantallas.map((p) => (
-          <Link key={p.href} href={p.href} className="group flex flex-col bg-superficie border border-borde rounded-tarjeta shadow-tarjeta p-5 hover:border-menta-500 hover:shadow-elevada transition-all">
-            <div className="size-12 rounded-xl grid place-items-center bg-menta-50 text-menta-700 group-hover:bg-menta-500 group-hover:text-petroleo-900 transition-colors">
-              <Icono nombre={p.icono} className="size-6" />
-            </div>
-            <p className="mt-4 font-bold text-lg text-petroleo-800">{p.titulo}</p>
+          <Link key={p.href} href={p.href} className="group flex flex-col bg-superficie border border-borde rounded-tarjeta shadow-tarjeta p-5 hover:border-menta-500/60 hover:shadow-elevada transition-[box-shadow,border-color]">
+            <Icono nombre={p.icono} className="size-10 text-petroleo-700 [--duo:var(--color-menta-200)] group-hover:[--duo:var(--color-menta-400)] transition-colors" />
+            <p className="mt-4 font-titulo font-bold text-lg text-petroleo-800 flex items-center gap-1.5">{p.titulo}
+              <ArrowRight weight="bold" className="size-4 text-menta-700 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" /></p>
             <p className="text-sm text-tinta-suave mt-1 flex-1">{p.texto}</p>
             {p.enConstruccion && <Etiqueta tono="aviso" className="mt-4 self-start">En construcción</Etiqueta>}
           </Link>
