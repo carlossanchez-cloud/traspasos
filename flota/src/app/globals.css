@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Sistema de diseño Flota Rentandes. Un solo lugar para colores, tipografia, radios y sombras: los componentes de
+   src/components/ui los usan por nombre (bg-marca, text-tinta-suave, rounded-tarjeta...), asi todas las pantallas
+   se ven iguales y un cambio de marca se hace aqui. */
+@theme {
+  --font-sans: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: 'Montserrat', 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Marca: petroleo (fondos fuertes, titulos) y menta (accion, acentos). */
+  --color-petroleo-50: #e6f0ef;
+  --color-petroleo-100: #c4d9d7;
+  --color-petroleo-300: #5d8c88;
+  --color-petroleo-500: #12504b;
+  --color-petroleo-700: #0a4540;
+  --color-petroleo-800: #003633;
+  --color-petroleo-900: #00221f;
+  --color-menta-50: #e6fbf5;
+  --color-menta-100: #c2f5e6;
+  --color-menta-200: #8cecd0;
+  --color-menta-400: #1ddba6;
+  --color-menta-500: #00d79c;
+  --color-menta-600: #00bf8b;
+  --color-menta-700: #00936c;
+  --color-menta-800: #006b52;
+
+  /* Neutros y texto. */
+  --color-fondo: #f4f6f6;
+  --color-superficie: #ffffff;
+  --color-borde: #dfe5e4;
+  --color-borde-fuerte: #c3cdcc;
+  --color-tinta: #102a28;
+  --color-tinta-suave: #4b5f5d;
+  --color-tinta-tenue: #7c8d8b;
+
+  --radius-tarjeta: 1rem;
+  --radius-control: 0.625rem;
+  --shadow-tarjeta: 0 1px 2px rgb(0 54 51 / 0.06), 0 4px 16px -6px rgb(0 54 51 / 0.10);
+  --shadow-elevada: 0 12px 32px -8px rgb(0 54 51 / 0.25);
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+body { background: var(--color-fondo); color: var(--color-tinta); font-family: var(--font-sans); }
+h1, h2, h3 { font-family: var(--font-titulo); letter-spacing: -0.01em; }
+::selection { background: var(--color-menta-200); }
+:focus-visible { outline: 2px solid var(--color-menta-600); outline-offset: 2px; }
+
+/* Barra de desplazamiento discreta. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--color-borde-fuerte); border-radius: 8px; }
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+.aparecer { animation: aparecer .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .aparecer { animation: none; } }

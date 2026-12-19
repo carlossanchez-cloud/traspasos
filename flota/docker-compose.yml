@@ -1,0 +1,36 @@
+# Flota Rentandes: base de datos y app.
+#   Solo la base (para desarrollo con `npm run dev`):  docker compose up -d db
+#   Todo, como en produccion:                         docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flota
+      POSTGRES_USER: flota
+      POSTGRES_PASSWORD: flota
+    ports: ["5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flota"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://flota:flota@db:5432/flota
+      ARCHIVOS_DIR: /datos/archivos
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DEV_LOGIN: ${DEV_LOGIN:-0}
+      # Para guardar las fotos en S3 en lugar del volumen, definir S3_BUCKET, S3_REGION, S3_ACCESS_KEY,
+      # S3_SECRET_KEY y (si no es AWS) S3_ENDPOINT.
+    ports: ["3000:3000"]
+    volumes: [archivos:/datos/archivos]
+
+volumes:
+  db:
+  archivos:
