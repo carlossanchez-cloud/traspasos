@@ -22,7 +22,7 @@ export const MAX_BYTES = 8 * 1024 * 1024
 function rutaLocal(clave: string) {
   const r = normalize(clave).replace(/^(\.\.(\/|\\|$))+/, '')
   if (r.startsWith('/') || r.includes('..')) throw new Error('Clave de archivo invalida')
-  return join(DIR, r)
+  return join(/*turbopackIgnore: true*/ DIR, r)
 }
 
 const limpio = (s: string) => s.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)

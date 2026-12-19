@@ -12,10 +12,13 @@ const ERRORES: Record<string, string> = {
   google: 'Google no respondió. Intenta de nuevo.',
 }
 
-// Acceso de prueba (solo con DEV_LOGIN=1): entra como un usuario de cada rol sin Google.
+// Acceso de prueba: entra como un usuario de cada rol sin Google. Solo con DEV_LOGIN=1 y nunca en producción (la
+// imagen Docker corre en modo producción, así que ahí no existe aunque alguien deje DEV_LOGIN=1).
+const accesoPrueba = () => process.env.DEV_LOGIN === '1' && process.env.NODE_ENV !== 'production'
+
 async function entrarPrueba(form: FormData) {
   'use server'
-  if (process.env.DEV_LOGIN !== '1') return
+  if (!accesoPrueba()) return
   const rol = form.get('rol') as Rol
   const email = { admin: 'alejandro.duenas@rentandes.com', gestor: 'gestor.prueba@rentandes.com', lector: 'lector.prueba@rentandes.com' }[rol]
   const u = await usuarioPorCorreo(email, null, rol)
@@ -26,7 +29,7 @@ async function entrarPrueba(form: FormData) {
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await usuarioActual()) redirect('/')
   const { error } = await searchParams
-  const prueba = process.env.DEV_LOGIN === '1'
+  const prueba = accesoPrueba()
   return (
     <main className="min-h-dvh grid place-items-center p-6 bg-[radial-gradient(120%_80%_at_0%_0%,var(--color-petroleo-500),var(--color-petroleo-800)_55%,var(--color-petroleo-900))]">
       <div className="w-full max-w-sm bg-superficie rounded-tarjeta shadow-elevada p-8 text-center aparecer">
