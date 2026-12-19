@@ -15,7 +15,7 @@ import { estadoUI } from '@/lib/estados'
 import { cn } from '@/lib/cn'
 
 export function FichaVista({ v, historial, actas, esAdmin, estadoActual }: { v: any; historial: any[]; actas: any[]; esAdmin: boolean; estadoActual?: ReactNode }) {
-  const { generando, generar, Oculto } = usePdf()
+  const { generando, generar, oculto } = usePdf()
   return (
     <div className="max-w-5xl">
       <div className="flex items-center justify-between gap-3 mb-4">
@@ -24,7 +24,7 @@ export function FichaVista({ v, historial, actas, esAdmin, estadoActual }: { v: 
       </div>
       <Contenido v={v} historial={historial} actas={actas} />
       {esAdmin && estadoActual}
-      <Oculto><div style={{ width: 900 }} className="bg-fondo p-6"><Contenido v={v} historial={historial} actas={actas} pdf /></div></Oculto>
+      {oculto(<div style={{ width: 900 }} className="bg-fondo p-6"><Contenido v={v} historial={historial} actas={actas} pdf /></div>)}
     </div>
   )
 }

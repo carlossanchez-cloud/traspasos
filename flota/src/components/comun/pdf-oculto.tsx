@@ -18,8 +18,9 @@ export function usePdf() {
       setGenerando(false)
     }
   }
-  const Oculto = ({ children }: { children: ReactNode }) => (generando ? (
+  // Funcion (no componente) para que React no vuelva a montar el documento en cada render.
+  const oculto = (children: ReactNode) => (generando ? (
     <div style={{ position: 'fixed', left: -10000, top: 0 }} aria-hidden="true"><div ref={ref}>{children}</div></div>
   ) : null)
-  return { generando, generar, Oculto }
+  return { generando, generar, oculto }
 }

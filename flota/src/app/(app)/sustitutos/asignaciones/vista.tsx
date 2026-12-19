@@ -221,7 +221,7 @@ function DetalleSolicitud({ s, vehiculos, onCerrar }: { s: any; vehiculos: any[]
 
 function VehiculoAsignado({ s, v }: { s: any; v: any }) {
   const texto = resumenAsignacion(s, v)
-  const { generando, generar, Oculto } = usePdf()
+  const { generando, generar, oculto } = usePdf()
   const vence = (f?: string | null) => (f ? <span className={isExpired(f) ? 'text-red-600' : ''}>{formatDate(f)}{isExpired(f) ? ' (vencido)' : ''}</span> : '—')
   const asunto = `Asignación de sustituto ${s.tercerizado ? `tercerizado (${s.proveedor_tercerizado})` : s.vehiculo_asignado_placa} — ${s.cliente_empresa}`
   return (
@@ -261,7 +261,7 @@ function VehiculoAsignado({ s, v }: { s: any; v: any }) {
           {!generando && <Download className="size-4" />} PDF
         </Boton>
       </div>
-      <Oculto><DocumentoAsignacion s={s} v={v} /></Oculto>
+      {oculto(<DocumentoAsignacion s={s} v={v} />)}
     </div>
   )
 }

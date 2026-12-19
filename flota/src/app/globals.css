@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant apaisado (@media (orientation: landscape) and (max-height: 540px));
 
 /* Sistema de diseño Flota Rentandes. Un solo lugar para colores, tipografia, radios y sombras: los componentes de
    src/components/ui los usan por nombre (bg-marca, text-tinta-suave, rounded-tarjeta...), asi todas las pantallas
