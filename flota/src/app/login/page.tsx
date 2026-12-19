@@ -65,7 +65,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 // Cuando la base de datos no responde o no tiene tablas: qué hacer, en palabras.
 function BaseNoLista({ problema }: { problema: 'apagada' | 'sin_tablas' }) {
   const pasos = problema === 'apagada'
-    ? [['Abre Docker Desktop', 'y espera a que diga “Engine running”.'], ['En PowerShell, dentro de la carpeta flota:', 'docker compose up -d db'], ['Detén la app (Ctrl + C) y arráncala otra vez:', 'npm run dev']]
+    ? [['Detén la app (Ctrl + C) en PowerShell.', ''], ['Arráncala con la base incluida (no necesita Docker):', 'npm run local'], ['Recarga esta página.', '']]
     : [['En PowerShell, dentro de la carpeta flota:', 'npm run db:migrate'], ['Carga los datos de prueba:', 'npm run db:seed'], ['Recarga esta página.', '']]
   return (
     <main className="min-h-dvh grid place-items-center p-6 bg-[radial-gradient(120%_80%_at_0%_0%,var(--color-petroleo-500),var(--color-petroleo-800)_55%,var(--color-petroleo-900))]">
@@ -85,6 +85,7 @@ function BaseNoLista({ problema }: { problema: 'apagada' | 'sin_tablas' }) {
             </li>
           ))}
         </ol>
+        {problema === 'apagada' && <p className="mt-5 pt-4 border-t border-borde text-xs text-tinta-tenue">¿Usas Docker? Abre Docker Desktop, corre <code className="font-mono">docker compose up -d db</code> y luego <code className="font-mono">npm run dev</code>.</p>}
       </div>
     </main>
   )

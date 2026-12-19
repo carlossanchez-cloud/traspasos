@@ -19,37 +19,32 @@ Es la migración de la app anterior (React + Supabase, en la carpeta de arriba) 
 ## 1. Lo que hay que instalar (una sola vez)
 
 1. **Node.js 22** (versión LTS): <https://nodejs.org>. Para comprobar, en una terminal: `node -v` → `v22…`
-2. **Docker Desktop**: <https://www.docker.com/products/docker-desktop/>. Ábrelo y déjalo corriendo.
+2. **Docker Desktop** (opcional): <https://www.docker.com/products/docker-desktop/>. Solo si prefieres la base en Docker o para publicar.
 3. **Git**: <https://git-scm.com> (si ya clonaste el repositorio, ya lo tienes).
 
 ## 2. Correrla en tu computador
 
-En una terminal, dentro de la carpeta `flota`:
+**Forma fácil (sin Docker).** En PowerShell, dentro de la carpeta `flota`:
 
-```bash
-# 1) La primera vez: configuración local (ya trae el acceso de prueba encendido)
-cp .env.example .env.local          # en Windows (PowerShell): copy .env.example .env.local
-
-# 2) Encender la base de datos (Docker Desktop debe estar abierto)
-docker compose up -d db
-
-# 3) La primera vez: instalar dependencias
-npm install
-
-# 4) Arrancar la app (al arrancar crea o actualiza las tablas y, si la base está vacía, carga los datos de prueba)
-npm run dev
+```powershell
+npm install        # la primera vez y después de cada git pull que traiga cambios de paquetes
+npm run local      # enciende la base (dentro de datos/postgres) y la app, todo junto
 ```
 
-Abre <http://localhost:3000>. En la pantalla de entrada aparecen los botones **Admin / Gestor / Lector** para
-entrar sin Google (solo en tu computador; en producción no existen).
+Abre <http://localhost:3000>. En la entrada aparecen los botones **Admin / Gestor / Lector** para entrar sin Google
+(solo en tu computador; en producción no existen). `Ctrl + C` apaga la app y la base; los datos quedan guardados.
 
-Los días siguientes basta con: abrir Docker Desktop → `docker compose up -d db` → `npm run dev`.
+Al arrancar, la app crea o actualiza las tablas sola y, si la base está vacía, carga ciudades, los 24 vehículos y
+3 usuarios de prueba.
+
+**Con Docker** (si tienes Docker Desktop funcionando): `docker compose up -d db` y luego `npm run dev`.
 
 ## 3. Comandos útiles
 
 | Comando | Para qué |
 | --- | --- |
-| `npm run dev` | Arranca la app en modo desarrollo (se recarga sola al guardar cambios). |
+| `npm run local` | Base de datos incluida + app, sin Docker. |
+| `npm run dev` | Solo la app (la base debe estar encendida, p. ej. con Docker). |
 | `npm run lint` | Revisa los tipos de TypeScript. |
 | `npm test` | Corre las pruebas de las reglas del negocio. |
 | `npm run db:migrate` | Aplica los cambios de tablas pendientes. |

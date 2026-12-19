@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3000",
+    "local": "tsx scripts/local.ts",
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "tsc --noEmit",
@@ -46,6 +47,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.2.3",
     "drizzle-kit": "0.31.11",
+    "embedded-postgres": "16.16.0-beta.19",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
