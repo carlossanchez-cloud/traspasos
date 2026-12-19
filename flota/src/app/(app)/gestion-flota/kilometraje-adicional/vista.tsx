@@ -86,7 +86,7 @@ export function KmVista({ prestamos, kmActual, param, recobros }: { prestamos: a
                     <td className="px-4 py-3 text-right tabular-nums font-bold">{c.exceso ? <span className="text-amber-700">{formatKM(c.exceso)}</span> : '—'}</td>
                     <td className="px-4 py-3 text-right tabular-nums font-bold">{c.valor ? formatCOP(c.valor) : '—'}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {r ? <Link href={`/recobros?ver=${r.id}`} className="text-xs font-bold text-menta-700 hover:underline">{numRecobro(r)} · {r.estado}</Link>
+                      {r ? <Link href={`/recobros/${r.id}`} className="text-xs font-bold text-menta-700 hover:underline">{numRecobro(r)} · {r.estado}</Link>
                         : c.abierto ? <span className="text-[11px] text-tinta-tenue">al devolverlo</span>
                         : c.exceso ? <Boton tamano="sm" variante="secundario" cargando={pendiente} onClick={() => crear(h, c)}><Receipt className="size-3.5" /> Crear recobro</Boton> : null}
                     </td>

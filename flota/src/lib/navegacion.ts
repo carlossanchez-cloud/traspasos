@@ -48,7 +48,7 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: 'recobros', href: '/recobros', titulo: 'Recobros', icono: 'FileText', enConstruccion: true,
+    id: 'recobros', href: '/recobros', titulo: 'Recobros', icono: 'FileText',
     texto: 'Informes de recobro con su historial: buscar, filtrar, corregir y guardar cada versión sin sobrescribir la anterior.',
     pantallas: [],
   },

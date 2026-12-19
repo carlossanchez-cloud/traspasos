@@ -20,7 +20,7 @@ const CAMPOS: [keyof DatosRecobro, string][] = [
 export function cambiosRecobro(a: DatosRecobro, b: DatosRecobro) {
   const c: { campo: string; antes: string; despues: string }[] = []
   for (const [k, l] of CAMPOS) if ((a[k] ?? '') !== (b[k] ?? '')) c.push({ campo: l, antes: String(a[k] ?? '—'), despues: String(b[k] ?? '—') })
-  const txt = (i: ItemRecobro) => `${i.cantidad} × ${i.concepto} a ${i.valor_unitario}`
+  const txt = (i: ItemRecobro) => `${i.cantidad} × ${i.concepto} a $ ${new Intl.NumberFormat('es-CO').format(i.valor_unitario)}`
   const ia = a.items.map(txt), ib = b.items.map(txt)
   for (const x of ia) if (!ib.includes(x)) c.push({ campo: 'Ítem quitado', antes: x, despues: '—' })
   for (const x of ib) if (!ia.includes(x)) c.push({ campo: 'Ítem agregado', antes: '—', despues: x })

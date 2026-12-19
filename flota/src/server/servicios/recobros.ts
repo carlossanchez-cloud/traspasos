@@ -1,7 +1,7 @@
 import 'server-only'
 import { asc, desc, eq } from 'drizzle-orm'
 import { db } from '@/server/db'
-import { recobro_versiones, recobros, type Usuario } from '@/server/db/schema'
+import { historial, recobro_versiones, recobros, vehiculos, type Usuario } from '@/server/db/schema'
 import { falla } from '@/server/accion'
 import { ESTADOS_RECOBRO, TIPOS_RECOBRO, totalRecobro, type DatosRecobro } from '@/lib/dominio/recobros'
 
@@ -63,4 +63,21 @@ export async function recobrosPorOrigen(tipo: string) {
   const m: Record<string, { id: string; consecutivo: number | null; estado: string }> = {}
   for (const f of filas) { const o = (f.datos as any)?.origen; if (o?.tipo === tipo) m[o.id] = { id: f.id, consecutivo: f.consecutivo, estado: f.estado } }
   return m
+}
+
+export async function recobroConVersiones(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const [r] = await db.select().from(recobros).where(eq(recobros.id, id))
+  return r ? { recobro: r, versiones: await versionesDe(id) } : null
+}
+
+// Autocompletar del formulario: clientes y responsables ya usados, placas de la flota.
+export async function sugerenciasRecobro() {
+  const [h, r, v] = await Promise.all([
+    db.selectDistinct({ c: historial.cliente, a: historial.admin_flota }).from(historial),
+    db.selectDistinct({ c: recobros.cliente, a: recobros.responsable }).from(recobros),
+    db.select({ p: vehiculos.placa }).from(vehiculos).orderBy(asc(vehiculos.placa)),
+  ])
+  const unicos = (xs: (string | null)[]) => [...new Set(xs.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'es'))
+  return { clientes: unicos([...h.map((x) => x.c), ...r.map((x) => x.c)]), responsables: unicos([...h.map((x) => x.a), ...r.map((x) => x.a)]), placas: v.map((x) => x.p) }
 }
