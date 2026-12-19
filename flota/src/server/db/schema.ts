@@ -219,7 +219,11 @@ export const inv_ingresos = pgTable('inv_ingresos', {
   actualizado_por: uuid('actualizado_por').references(() => usuarios.id),
   updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   created_at: creado(),
-}, (t) => [index('inv_ingresos_activo').on(t.activo_id)])
+}, (t) => [
+  index('inv_ingresos_activo').on(t.activo_id),
+  // Un activo solo puede tener un ingreso abierto (en inventario) a la vez.
+  uniqueIndex('inv_un_ingreso_abierto').on(t.activo_id).where(sql`en_inventario`),
+])
 
 export const inv_ofertas = pgTable('inv_ofertas', {
   id: id(),

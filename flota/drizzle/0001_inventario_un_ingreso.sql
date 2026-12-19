@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "inv_un_ingreso_abierto" ON "inv_ingresos" USING btree ("activo_id") WHERE en_inventario;

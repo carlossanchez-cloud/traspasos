@@ -13,10 +13,10 @@ import { actasDeAsignacion } from '@/lib/dominio/ciclosActas'
 const ESTADOS = ['Disponible', 'En proceso de entrega', 'Asignado', 'En proceso de recepción', 'Taller']
 const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-export function FlotaVista({ vehiculos, ciudades, actas, esAdmin }: { vehiculos: any[]; ciudades: string[]; actas: any[]; esAdmin: boolean }) {
+export function FlotaVista({ vehiculos, ciudades, actas, esAdmin, buscarInicial = '' }: { vehiculos: any[]; ciudades: string[]; actas: any[]; esAdmin: boolean; buscarInicial?: string }) {
   const [ciudad, setCiudad] = useState('Todas')
   const [estado, setEstado] = useState('Todos')
-  const [buscar, setBuscar] = useState('')
+  const [buscar, setBuscar] = useState(buscarInicial)
   const [editar, setEditar] = useState<FormVehiculo | null>(null)
   const [formAbierto, setFormAbierto] = useState(false)
   const [revisando, setRevisando] = useState<any>(null)

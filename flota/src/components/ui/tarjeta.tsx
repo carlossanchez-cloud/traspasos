@@ -1,7 +1,7 @@
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
-export function Tarjeta({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
+export function Tarjeta({ className, ...p }: ComponentProps<'div'>) {
   return <div className={cn('bg-superficie border border-borde rounded-tarjeta shadow-tarjeta', className)} {...p} />
 }
 
