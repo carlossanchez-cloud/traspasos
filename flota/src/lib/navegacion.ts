@@ -41,10 +41,10 @@ export const MODULOS: Modulo[] = [
     ],
   },
   {
-    id: 'operaciones', href: '/operaciones', titulo: 'Operaciones', icono: 'ClipboardList', enConstruccion: true,
+    id: 'operaciones', href: '/operaciones', titulo: 'Operaciones', icono: 'ClipboardList',
     texto: 'Inspecciones de activos nuevos: actas de entrega y recibido.',
     pantallas: [
-      { href: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'ClipboardList', enConstruccion: true, texto: 'Actas de entrega y recibido de los activos nuevos: estado, fotos y firmas de cada inspección.' },
+      { href: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'ClipboardList', texto: 'Actas de entrega y recibido de los activos nuevos: estado, fotos y firmas de cada inspección.' },
     ],
   },
   {

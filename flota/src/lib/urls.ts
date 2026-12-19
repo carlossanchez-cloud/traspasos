@@ -5,3 +5,6 @@ export const urlArchivo = (clave?: string | null) =>
 // Lo mismo para el cliente sin sesion, desde el enlace publico de su acta.
 export const urlArchivoPublico = (actaId: string, clave?: string | null) =>
   (clave ? `/api/publico/actas/${actaId}/archivo?k=${encodeURIComponent(clave)}` : '')
+
+export const urlArchivoInspeccion = (id: string, clave?: string | null) =>
+  (clave ? `/api/publico/inspecciones/${id}/archivo?k=${encodeURIComponent(clave)}` : '')

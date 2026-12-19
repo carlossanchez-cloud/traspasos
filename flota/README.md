@@ -1,8 +1,9 @@
 # Flota Rentandes (versión nueva)
 
 Plataforma de gestión de activos de Rentandes: **Sustitutos** (flota, mapa, solicitudes, asignaciones, actas con
-firma del cliente, informes y gastos), **Inventario** (resumen, técnico y comercial), **Administrador** y los
-módulos que vienen (Gestión de flota, Operaciones, Recobros).
+firma del cliente, informes y gastos), **Inventario** (resumen, técnico y comercial), **Gestión de flota**
+(mantenimiento, km adicional, repuestos, documentos, rentabilidad y KPIs), **Operaciones** (inspecciones de activos
+nuevos con firma del cliente), **Recobros** (informes con historial de versiones) y **Administrador**.
 
 Es la migración de la app anterior (React + Supabase, en la carpeta de arriba) a una sola aplicación:
 
@@ -100,9 +101,13 @@ src/
   app/                    Pantallas (una carpeta por ruta)
     (app)/sustitutos/     Flota, mapa, solicitar, asignaciones, actas, informes, gastos, ficha del vehículo
     (app)/inventario/     Resumen, técnico, comercial
+    (app)/gestion-flota/  Mantenimiento, km adicional, costos de repuestos, documental, rentabilidad, KPIs
+    (app)/operaciones/    Inspecciones de activos nuevos (entrega y recibido)
+    (app)/recobros/       Informes de recobro; cada corrección es una versión nueva
     (app)/admin/          Ciudades y roles
-    (app)/[modulo]/       Módulos en construcción (salen de src/lib/navegacion.ts)
-    acta-publica/[id]/    Página que abre el cliente para firmar (sin entrar)
+    (app)/[modulo]/       Portada de cada módulo y pantallas aún sin construir (salen de src/lib/navegacion.ts)
+    acta-publica/[id]/    Página que abre el cliente para firmar un acta (sin entrar)
+    inspeccion-publica/[id]/  Lo mismo para una inspección de activo nuevo
     api/                  Login con Google y entrega de fotos
   components/             Piezas de pantalla (ui/ = botones, tarjetas, modales…)
   lib/dominio/            Reglas puras con pruebas (checklist, ciclos de actas, mantenimiento, inventario…)
@@ -114,5 +119,5 @@ drizzle/                  Cambios de la base, en orden
 scripts/                  Migrar, semilla e importación desde Supabase
 ```
 
-**Roles:** *Administrador general* (todo), *Gestor* (crea solicitudes y actas), *Lector* (solo ve). Cada acción del
+**Roles:** *Administrador general* (todo), *Gestor* (crea solicitudes, actas, inspecciones y recobros), *Lector* (solo ve). Cada acción del
 servidor revisa el rol antes de guardar; los botones de la pantalla solo son una ayuda.
