@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { crearSesion, usuarioActual } from '@/server/auth/sesion'
 import { usuarioPorCorreo } from '@/server/auth/usuarios'
 import { googleConfigurado } from '@/server/auth/google'
+import { problemaBase } from '@/server/db/estado'
 import type { Rol } from '@/server/db/schema'
 
 export const metadata = { title: 'Entrar' }
@@ -18,7 +19,7 @@ const accesoPrueba = () => process.env.NODE_ENV !== 'production' && process.env.
 
 async function entrarPrueba(form: FormData) {
   'use server'
-  if (!accesoPrueba()) return
+  if (!accesoPrueba() || (await problemaBase())) redirect('/login')
   const rol = form.get('rol') as Rol
   const email = { admin: 'alejandro.duenas@rentandes.com', gestor: 'gestor.prueba@rentandes.com', lector: 'lector.prueba@rentandes.com' }[rol]
   const u = await usuarioPorCorreo(email, null, rol)
@@ -27,6 +28,8 @@ async function entrarPrueba(form: FormData) {
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const problema = await problemaBase()
+  if (problema) return <BaseNoLista problema={problema} />
   if (await usuarioActual()) redirect('/')
   const { error } = await searchParams
   const prueba = accesoPrueba()
@@ -54,6 +57,34 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             </div>
           </form>
         )}
+      </div>
+    </main>
+  )
+}
+
+// Cuando la base de datos no responde o no tiene tablas: qué hacer, en palabras.
+function BaseNoLista({ problema }: { problema: 'apagada' | 'sin_tablas' }) {
+  const pasos = problema === 'apagada'
+    ? [['Abre Docker Desktop', 'y espera a que diga “Engine running”.'], ['En PowerShell, dentro de la carpeta flota:', 'docker compose up -d db'], ['Detén la app (Ctrl + C) y arráncala otra vez:', 'npm run dev']]
+    : [['En PowerShell, dentro de la carpeta flota:', 'npm run db:migrate'], ['Carga los datos de prueba:', 'npm run db:seed'], ['Recarga esta página.', '']]
+  return (
+    <main className="min-h-dvh grid place-items-center p-6 bg-[radial-gradient(120%_80%_at_0%_0%,var(--color-petroleo-500),var(--color-petroleo-800)_55%,var(--color-petroleo-900))]">
+      <div className="w-full max-w-md bg-superficie rounded-tarjeta shadow-elevada p-8 aparecer">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/rentandes-icon.png" alt="" className="h-12 mx-auto" />
+        <h1 className="mt-4 text-lg font-extrabold text-petroleo-800 text-center">
+          {problema === 'apagada' ? 'La base de datos no está encendida' : 'A la base de datos le faltan las tablas'}
+        </h1>
+        <p className="text-sm text-tinta-suave mt-1 text-center">La app está bien; solo falta esto para poder entrar.</p>
+        <ol className="mt-5 flex flex-col gap-3">
+          {pasos.map(([t, c], i) => (
+            <li key={i} className="flex gap-3">
+              <span className="size-6 shrink-0 rounded-full bg-petroleo-800 text-white grid place-items-center text-xs font-bold">{i + 1}</span>
+              <div className="text-sm text-tinta">{t}{c && (c.startsWith('docker') || c.startsWith('npm')
+                ? <code className="block mt-1 px-2 py-1 rounded bg-fondo border border-borde font-mono text-xs">{c}</code> : <> {c}</>)}</div>
+            </li>
+          ))}
+        </ol>
       </div>
     </main>
   )

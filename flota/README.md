@@ -33,12 +33,10 @@ cp .env.example .env.local          # en Windows (PowerShell): copy .env.example
 # 2) Encender la base de datos (Docker Desktop debe estar abierto)
 docker compose up -d db
 
-# 3) La primera vez: instalar dependencias, crear las tablas y cargar datos de prueba
+# 3) La primera vez: instalar dependencias
 npm install
-npm run db:migrate
-npm run db:seed
 
-# 4) Arrancar la app
+# 4) Arrancar la app (al arrancar crea o actualiza las tablas y, si la base está vacía, carga los datos de prueba)
 npm run dev
 ```
 
