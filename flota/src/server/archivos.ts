@@ -1,4 +1,5 @@
 import 'server-only'
+import { ErrorNegocio } from '@/server/accion'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, normalize } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -28,9 +29,11 @@ function rutaLocal(clave: string) {
 const limpio = (s: string) => s.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-80)
 
 // Guarda un archivo subido y devuelve su clave. `carpeta` sin barra final, p. ej. "actas/LHV966/recorrido".
-export async function guardarArchivo(carpeta: string, archivo: File): Promise<string> {
-  if (archivo.size > MAX_BYTES) throw new Error(`El archivo ${archivo.name} pasa de 8 MB.`)
-  if (!archivo.type.startsWith('image/')) throw new Error(`${archivo.name} no es una imagen.`)
+// Con `documento`, además de imágenes acepta PDF (facturas, SOAT…) de hasta 15 MB.
+export async function guardarArchivo(carpeta: string, archivo: File, opciones?: { documento?: boolean }): Promise<string> {
+  const doc = opciones?.documento && archivo.type === 'application/pdf'
+  if (archivo.size > (doc ? 15 : 8) * 1024 * 1024) throw new ErrorNegocio(`El archivo ${archivo.name} pasa de ${doc ? 15 : 8} MB.`)
+  if (!archivo.type.startsWith('image/') && !doc) throw new ErrorNegocio(opciones?.documento ? `${archivo.name} debe ser PDF o imagen.` : `${archivo.name} no es una imagen.`)
   const clave = `${carpeta}/${Date.now()}-${randomUUID().slice(0, 8)}-${limpio(archivo.name || 'foto.jpg')}`
   const datos = Buffer.from(await archivo.arrayBuffer())
   if (s3) {

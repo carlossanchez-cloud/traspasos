@@ -15,6 +15,13 @@
       "when": 1797640951161,
       "tag": "0001_inventario_un_ingreso",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797641744669,
+      "tag": "0002_gestion_operaciones_recobros",
+      "breakpoints": true
     }
   ]
 }

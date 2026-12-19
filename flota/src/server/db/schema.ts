@@ -238,6 +238,123 @@ export const inv_ofertas = pgTable('inv_ofertas', {
   created_at: creado(),
 })
 
+// ---- Gestión de flota ----
+export const TIPOS_MANTENIMIENTO = ['Preventivo', 'Correctivo'] as const
+export const mantenimientos = pgTable('mantenimientos', {
+  id: id(),
+  placa: text('placa').notNull(),
+  fecha: date('fecha').notNull(),
+  km: integer('km').notNull(),
+  tipo: text('tipo').notNull().default('Preventivo'),
+  items: text('items').array().notNull().default(sql`'{}'`), // claves de MTO_ITEMS que se cambiaron
+  taller: text('taller'),
+  ciudad: text('ciudad'),
+  costo_mano_obra: numeric('costo_mano_obra', { mode: 'number' }),
+  descripcion: text('descripcion'),
+  factura: text('factura'), // clave del archivo
+  creado_por: uuid('creado_por').references(() => usuarios.id),
+  created_at: creado(),
+}, (t) => [index('mantenimientos_placa').on(t.placa, t.fecha)])
+
+// Guía de precios: cada repuesto comprado (suelto o dentro de un mantenimiento).
+export const repuestos = pgTable('repuestos', {
+  id: id(),
+  mantenimiento_id: uuid('mantenimiento_id').references(() => mantenimientos.id, { onDelete: 'cascade' }),
+  placa: text('placa'),
+  referencia_vehiculo: text('referencia_vehiculo'),
+  fecha: date('fecha').notNull(),
+  repuesto: text('repuesto').notNull(),
+  marca: text('marca'),
+  proveedor: text('proveedor'),
+  ciudad: text('ciudad'),
+  cantidad: numeric('cantidad', { mode: 'number' }).notNull().default(1),
+  valor_unitario: numeric('valor_unitario', { mode: 'number' }).notNull(),
+  creado_por: uuid('creado_por').references(() => usuarios.id),
+  created_at: creado(),
+}, (t) => [index('repuestos_nombre').on(t.repuesto)])
+
+export const TIPOS_DOCUMENTO = ['SOAT', 'Revisión técnico-mecánica', 'Póliza', 'Tarjeta de propiedad', 'Impuesto', 'Factura', 'Contrato', 'Otro'] as const
+export const documentos_vehiculo = pgTable('documentos_vehiculo', {
+  id: id(),
+  placa: text('placa').notNull(),
+  tipo: text('tipo').notNull(),
+  nombre: text('nombre').notNull(),
+  archivo: text('archivo').notNull(),
+  vence: date('vence'),
+  notas: text('notas'),
+  subido_por: uuid('subido_por').references(() => usuarios.id),
+  subido_por_email: text('subido_por_email'),
+  eliminado_en: timestamp('eliminado_en', { withTimezone: true }),
+  created_at: creado(),
+}, (t) => [index('documentos_placa').on(t.placa)])
+
+// Parámetros editables por el administrador (tarifas, km permitidos…).
+export const parametros = pgTable('parametros', {
+  clave: text('clave').primaryKey(),
+  valor: jsonb('valor').notNull(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+// ---- Operaciones: inspecciones de activos nuevos (entrega y recibido, con firma del cliente) ----
+export const inspecciones = pgTable('inspecciones', {
+  id: id(),
+  consecutivo: bigint('consecutivo', { mode: 'number' }).generatedByDefaultAsIdentity(),
+  tipo: text('tipo').$type<TipoActa>().notNull(),
+  activo: text('activo').notNull(), // placa o serie
+  descripcion_activo: text('descripcion_activo'),
+  categoria: text('categoria'),
+  cliente: text('cliente').notNull(),
+  contrato: text('contrato'),
+  ciudad: text('ciudad'),
+  direccion: text('direccion'),
+  fecha: date('fecha').notNull().default(sql`current_date`),
+  km_horas: integer('km_horas'),
+  nivel_combustible: text('nivel_combustible'),
+  checklist: jsonb('checklist'),
+  observaciones: text('observaciones'),
+  fotos: text('fotos').array().notNull().default(sql`'{}'`),
+  firma_url: text('firma_url'),
+  bloqueada: boolean('bloqueada').notNull().default(false),
+  nombre_cliente: text('nombre_cliente'),
+  observaciones_cliente: text('observaciones_cliente'),
+  firma_cliente_url: text('firma_cliente_url'),
+  firmada_en: timestamp('firmada_en', { withTimezone: true }),
+  eliminada_en: timestamp('eliminada_en', { withTimezone: true }),
+  creada_por: uuid('creada_por').references(() => usuarios.id),
+  creada_por_email: text('creada_por_email'),
+  created_at: creado(),
+}, (t) => [uniqueIndex('inspecciones_consecutivo').on(t.consecutivo), index('inspecciones_activo').on(t.activo)])
+
+// ---- Recobros: cada informe guarda todas sus versiones (nunca se sobrescribe) ----
+export const ESTADOS_RECOBRO = ['Borrador', 'Enviado al cliente', 'En gestión', 'Pagado', 'Anulado'] as const
+export const recobros = pgTable('recobros', {
+  id: id(),
+  consecutivo: bigint('consecutivo', { mode: 'number' }).generatedByDefaultAsIdentity(),
+  version_actual: integer('version_actual').notNull().default(1),
+  // Copia de la última versión (para buscar y filtrar sin abrir el historial).
+  cliente: text('cliente').notNull(),
+  placa: text('placa'),
+  tipo: text('tipo').notNull(),
+  estado: text('estado').notNull().default('Borrador'),
+  total: numeric('total', { mode: 'number' }).notNull().default(0),
+  fecha: date('fecha').notNull(),
+  responsable: text('responsable'),
+  creado_por: uuid('creado_por').references(() => usuarios.id),
+  updated_at: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  created_at: creado(),
+}, (t) => [uniqueIndex('recobros_consecutivo').on(t.consecutivo)])
+
+export const recobro_versiones = pgTable('recobro_versiones', {
+  id: id(),
+  recobro_id: uuid('recobro_id').notNull().references(() => recobros.id, { onDelete: 'cascade' }),
+  version: integer('version').notNull(),
+  datos: jsonb('datos').notNull(), // todo el informe: cliente, placa, contrato, items, observaciones…
+  nota: text('nota'), // qué se corrigió
+  creado_por: uuid('creado_por').references(() => usuarios.id),
+  creado_por_email: text('creado_por_email'),
+  created_at: creado(),
+}, (t) => [uniqueIndex('recobro_version_unica').on(t.recobro_id, t.version)])
+
 export type Vehiculo = typeof vehiculos.$inferSelect
 export type Solicitud = typeof solicitudes.$inferSelect
 export type Acta = typeof actas.$inferSelect
@@ -247,3 +364,8 @@ export type VehiculoEstado = typeof vehiculo_estados.$inferSelect
 export type InvActivo = typeof inv_activos.$inferSelect
 export type InvIngreso = typeof inv_ingresos.$inferSelect
 export type InvOferta = typeof inv_ofertas.$inferSelect
+export type Mantenimiento = typeof mantenimientos.$inferSelect
+export type Repuesto = typeof repuestos.$inferSelect
+export type DocumentoVehiculo = typeof documentos_vehiculo.$inferSelect
+export type Inspeccion = typeof inspecciones.$inferSelect
+export type Recobro = typeof recobros.$inferSelect

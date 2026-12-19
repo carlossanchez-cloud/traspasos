@@ -32,12 +32,12 @@ export const MODULOS: Modulo[] = [
     id: 'gestion-flota', href: '/gestion-flota', titulo: 'Gestión de flota', icono: 'Gauge', soloAdmin: true,
     texto: 'Mantenimiento, kilometraje adicional, costos de repuestos, documentos, rentabilidad y KPIs.',
     pantallas: [
-      { href: '/gestion-flota/mantenimiento', titulo: 'Gestión de mantenimiento', icono: 'Wrench', enConstruccion: true, texto: 'Mantenimientos de la flota: cuándo toca, qué se hizo, dónde y cuánto costó.' },
-      { href: '/gestion-flota/kilometraje-adicional', titulo: 'Cobro por kilometraje adicional', icono: 'Gauge', enConstruccion: true, texto: 'Kilómetros recorridos por encima de lo pactado en el contrato y lo que se le cobra al cliente.' },
-      { href: '/gestion-flota/costos-repuestos', titulo: 'Costos de repuestos', icono: 'Tag', enConstruccion: true, texto: 'Guía de precios: busca un repuesto por vehículo y mira cuánto se ha pagado y dónde.' },
-      { href: '/gestion-flota/gestion-documental', titulo: 'Gestión documental', icono: 'FileText', enConstruccion: true, texto: 'Documentos de cada vehículo en un solo lugar.' },
-      { href: '/gestion-flota/rentabilidad', titulo: 'Rentabilidad por vehículo', icono: 'TrendingUp', enConstruccion: true, texto: 'Lo que deja cada vehículo: ingresos frente a sus costos.' },
-      { href: '/gestion-flota/kpis', titulo: 'KPIs de flota', icono: 'ChartColumn', enConstruccion: true, texto: 'Todas las métricas de la flota en un solo lugar, también por gestor de flota.' },
+      { href: '/gestion-flota/mantenimiento', titulo: 'Gestión de mantenimiento', icono: 'Wrench', texto: 'Mantenimientos de la flota: cuándo toca, qué se hizo, dónde y cuánto costó.' },
+      { href: '/gestion-flota/kilometraje-adicional', titulo: 'Cobro por kilometraje adicional', icono: 'Gauge', texto: 'Kilómetros recorridos por encima de lo pactado en el contrato y lo que se le cobra al cliente.' },
+      { href: '/gestion-flota/costos-repuestos', titulo: 'Costos de repuestos', icono: 'Tag', texto: 'Guía de precios: busca un repuesto por vehículo y mira cuánto se ha pagado y dónde.' },
+      { href: '/gestion-flota/gestion-documental', titulo: 'Gestión documental', icono: 'FileText', texto: 'Documentos de cada vehículo en un solo lugar.' },
+      { href: '/gestion-flota/rentabilidad', titulo: 'Rentabilidad por vehículo', icono: 'TrendingUp', texto: 'Lo que deja cada vehículo: ingresos frente a sus costos.' },
+      { href: '/gestion-flota/kpis', titulo: 'KPIs de flota', icono: 'ChartColumn', texto: 'Todas las métricas de la flota en un solo lugar, también por gestor de flota.' },
     ],
   },
   {
