@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, LockSimple, SignOut } from '@phosphor-icons/react'
+import { ArrowRight, LockSimple, SignOut } from '@phosphor-icons/react'
 import { useAuth } from '../lib/AuthProvider'
 import { usePendientes } from '../lib/usePendientes'
 import { supabase } from '../lib/supabaseClient'
 import { rolLabel } from '../lib/roles'
 import { Icono, Emblema } from '../components/Icono'
 import amarok from '../assets/vehicles/fleet/amarok.png'
-import maquinas from '../assets/inventario/maquinas.webp'
+import maquinas from '../assets/menu/maquinas.webp'
+import equipo from '../assets/menu/equipo.webp'
+import { IlusOperaciones, IlusRecobros, IlusAdmin } from '../components/Ilustraciones'
 
 // Pantalla de entrada después del login: cómo va cada módulo y acceso directo a sus pantallas.
 // Gestión de flota es solo para administradores.
@@ -47,6 +49,7 @@ const MODULOS = [
   { id: 'recobros', to: '/recobros', titulo: 'Recobros', icono: 'recobros', texto: 'Informes de recobro a clientes', pronto: true, pantallas: [] },
 ]
 const modulo = (id) => MODULOS.find((m) => m.id === id)
+const ADMIN = { id: 'admin', to: '/admin', titulo: 'Administrador', icono: 'admin', texto: 'Ciudades, usuarios y roles', pantallas: [] }
 
 const n = (x) => new Intl.NumberFormat('es-CO').format(x)
 const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
@@ -127,25 +130,14 @@ export default function MenuPrincipal() {
             </section>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          {/* 3 filas que se equilibran en 6 columnas: 4+2, 2+4, 3+3 */}
+          <div className="grid gap-4 lg:grid-cols-6">
             <Sustitutos r={r} isAdmin={isAdmin} pendientes={pendientes} />
             <Inventario r={r} />
-            <Tarjeta m={modulo('gestion-flota')} isAdmin={isAdmin}
-              cifra={!r ? '…' : r.documentosVencidos > 0
-                ? <><b className="!text-red-700">{n(r.documentosVencidos)}</b> {r.documentosVencidos === 1 ? 'vehículo' : 'vehículos'} con SOAT o tecnomecánica vencidos</>
-                : 'Sin documentos vencidos'} />
-            <Tarjeta m={modulo('operaciones')} isAdmin={isAdmin} />
-            <Tarjeta m={modulo('recobros')} isAdmin={isAdmin} />
-            {isAdmin && (
-              <Link to="/admin" className="group flex items-center gap-4 rounded-2xl border border-dashed border-slate-300 p-5 hover:border-menta-500 hover:bg-white transition-colors">
-                <Emblema icono="admin" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-petroleo-800">Administrador</p>
-                  <p className="text-sm text-slate-500">Ciudades, usuarios y roles</p>
-                </div>
-                <ArrowUpRight weight="bold" className="w-5 h-5 text-slate-400 group-hover:text-menta-700 transition-colors" />
-              </Link>
-            )}
+            <Ilustrada m={modulo('operaciones')} Ilus={IlusOperaciones} className="lg:col-span-2" />
+            <GestionFlota r={r} isAdmin={isAdmin} />
+            <Ilustrada m={modulo('recobros')} Ilus={IlusRecobros} horizontal className={isAdmin ? 'lg:col-span-3' : 'lg:col-span-6'} />
+            {isAdmin && <Ilustrada m={ADMIN} Ilus={IlusAdmin} horizontal className="lg:col-span-3" />}
           </div>
         </div>
       </main>
@@ -202,9 +194,9 @@ const LUZ = 'absolute -z-10 inset-0 bg-[radial-gradient(90%_70%_at_100%_100%,rgb
 
 function Pantallas({ m, isAdmin, pendientes = 0, compacto }) {
   return (
-    <nav aria-label={`Pantallas de ${m.titulo}`} className={`${compacto ? 'p-2.5' : 'p-3 sm:p-4'} bg-petroleo-900/60 backdrop-blur-sm border-t border-white/10 flex flex-wrap gap-1.5`}>
+    <nav aria-label={`Pantallas de ${m.titulo}`} className={`${compacto ? 'p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-1' : 'p-3 sm:p-4 flex flex-wrap gap-1.5'} bg-petroleo-900/60 backdrop-blur-sm border-t border-white/10`}>
       {m.pantallas.filter((p) => !p.soloAdmin || isAdmin).map((p) => (
-        <Link key={p.to} to={p.to} className={`inline-flex items-center gap-2 h-9 ${compacto ? 'px-2' : 'px-3'} rounded-lg text-sm font-semibold text-petroleo-50 hover:bg-white/10 hover:text-white transition-colors`}>
+        <Link key={p.to} to={p.to} className={`inline-flex items-center ${compacto ? 'gap-1.5 px-2 text-[13px]' : 'gap-2 px-3 text-sm'} h-9 rounded-lg font-semibold text-petroleo-50 hover:bg-white/10 hover:text-white transition-colors`}>
           <Icono nombre={p.icono} className="w-[18px] h-[18px] text-petroleo-100 [--duo:rgb(0_215_156/0.35)]" />
           {p.titulo}
           {p.contador && pendientes > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center">{pendientes}</span>}
@@ -240,7 +232,7 @@ function Sustitutos({ r, isAdmin, pendientes }) {
     { n: f.taller, l: 'En taller', c: 'bg-red-400' },
   ]
   return (
-    <section className="relative lg:col-span-2 lg:row-span-2 flex flex-col overflow-hidden rounded-2xl bg-petroleo-800 text-white shadow-elevada isolate">
+    <section className="relative lg:col-span-4 flex flex-col overflow-hidden rounded-2xl bg-petroleo-800 text-white shadow-elevada isolate">
       <div aria-hidden className={LUZ} />
       <img src={amarok} alt="" aria-hidden
         className="absolute -z-10 right-[-5%] bottom-[26%] w-[56%] max-w-[440px] drop-shadow-[0_24px_24px_rgb(0_0_0/0.45)] [mask-image:linear-gradient(to_bottom,black_66%,transparent_86%)] hidden sm:block" />
@@ -269,58 +261,74 @@ function Inventario({ r }) {
   const m = modulo('inventario')
   const cifra = r?.enInventario
   return (
-    <section className="relative flex flex-col overflow-hidden rounded-2xl bg-petroleo-800 text-white shadow-elevada isolate">
+    <section className="relative lg:col-span-2 flex flex-col overflow-hidden rounded-2xl bg-petroleo-800 text-white shadow-elevada isolate">
       <div aria-hidden className={LUZ} />
-      <Link to={m.to} className="group block pt-5 px-5 flex-1">
+      <Link to={m.to} className="group flex flex-col pt-5 px-5 flex-1">
         <Encabezado m={m} texto="Activos recuperados" />
         <p className="mt-4 flex items-baseline gap-2">
           <span className="text-5xl font-extrabold tabular-nums text-menta-400">{cifra == null ? '–' : n(cifra)}</span>
           <span className="text-sm text-petroleo-100">{cifra === 1 ? 'activo' : 'activos'}<br />en inventario</span>
         </p>
         <img src={maquinas} alt="" aria-hidden
-          className="block ml-auto -mr-7 mt-1 w-[88%] max-w-[360px] drop-shadow-[0_16px_18px_rgb(0_0_0/0.45)] [mask-image:linear-gradient(to_bottom,black_72%,transparent_96%)]" />
+          className="block ml-auto -mr-7 mt-auto pt-2 w-[88%] max-w-[360px] drop-shadow-[0_16px_18px_rgb(0_0_0/0.45)] [mask-image:linear-gradient(to_bottom,black_72%,transparent_96%)]" />
       </Link>
       <Pantallas m={m} compacto />
     </section>
   )
 }
 
-// Un módulo: emblema, cómo va (cifra en vivo) y acceso directo a sus pantallas.
-function Tarjeta({ m, isAdmin, cifra }) {
-  if (m.soloAdmin && !isAdmin) {
+// Gestión de flota: panel oscuro ancho con el equipo de Rentandes y la maquinaria. Solo administradores.
+function GestionFlota({ r, isAdmin }) {
+  const m = modulo('gestion-flota')
+  const vencidos = r?.documentosVencidos
+  if (!isAdmin) {
     return (
-      <div className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white/60 p-5 text-slate-400" title="Solo para administradores">
-        <Emblema icono={m.icono} variante="apagado" />
+      <section className="relative lg:col-span-4 flex items-center gap-4 overflow-hidden rounded-2xl bg-petroleo-800/80 text-petroleo-100 p-6 isolate min-h-40" title="Solo para administradores">
+        <img src={equipo} alt="" aria-hidden className="absolute -z-10 right-0 bottom-0 h-[115%] opacity-25 grayscale hidden sm:block" />
+        <Emblema icono={m.icono} variante="lateral" />
         <div>
-          <p className="font-bold text-slate-500 flex items-center gap-1.5">{m.titulo} <LockSimple weight="bold" className="w-4 h-4" /></p>
+          <p className="font-bold text-white flex items-center gap-1.5">{m.titulo} <LockSimple weight="bold" className="w-4 h-4" /></p>
           <p className="text-sm">Solo para administradores</p>
         </div>
-      </div>
+      </section>
     )
   }
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60 transition-[box-shadow,border-color]">
-      <Link to={m.to} className="group flex items-start gap-4 p-5 pb-3">
-        <Emblema icono={m.icono} />
-        <div className="flex-1 min-w-0">
+    <section className="relative lg:col-span-4 flex flex-col overflow-hidden rounded-2xl bg-petroleo-800 text-white shadow-elevada isolate">
+      <div aria-hidden className={LUZ} />
+      <img src={equipo} alt="" aria-hidden
+        className="absolute -z-10 right-[-1%] bottom-[104px] w-[47%] max-w-[370px] drop-shadow-[0_20px_22px_rgb(0_0_0/0.45)] [mask-image:linear-gradient(to_bottom,black_80%,transparent_98%)] hidden sm:block" />
+      <Link to={m.to} className="group block p-6 flex-1 sm:pr-[50%] sm:min-h-60">
+        <Encabezado m={m} texto="Mantenimiento, documentos y costos" />
+        <p className="mt-6 flex items-baseline gap-2">
+          <span className={`text-5xl font-extrabold tabular-nums ${vencidos ? 'text-red-400' : 'text-menta-400'}`}>{vencidos == null ? '–' : n(vencidos)}</span>
+          <span className="text-sm text-petroleo-100">{vencidos === 1 ? 'vehículo' : 'vehículos'} con SOAT<br />o tecnomecánica vencidos</span>
+        </p>
+        <img src={equipo} alt="" aria-hidden className="sm:hidden block w-full mt-4 -mb-6 [mask-image:linear-gradient(to_bottom,black_80%,transparent_98%)]" />
+      </Link>
+      <Pantallas m={m} compacto />
+    </section>
+  )
+}
+
+// Tarjeta clara con ilustración: Operaciones, Recobros y Administrador. `horizontal` = ilustración a la derecha.
+function Ilustrada({ m, Ilus, horizontal, className = '' }) {
+  return (
+    <Link to={m.to}
+      className={`group relative overflow-hidden isolate rounded-2xl border border-slate-200 bg-white shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60 transition-[box-shadow,border-color] flex ${horizontal ? 'flex-row items-center' : 'flex-col'} ${className}`}>
+      <div aria-hidden className="absolute -z-10 inset-0 bg-[radial-gradient(70%_80%_at_100%_100%,rgb(0_215_156/0.12),transparent_70%)]" />
+      <div className={`p-5 ${horizontal ? 'flex-1 min-w-0' : ''}`}>
+        <div className="flex items-center gap-3">
+          <Emblema icono={m.icono} />
           <h2 className="text-lg font-bold text-petroleo-800 flex items-center gap-1.5">
             {m.titulo}
             <ArrowRight weight="bold" className="w-4 h-4 text-menta-700 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
           </h2>
-          <p className="text-sm text-slate-500 mt-0.5 [&_b]:text-petroleo-800 [&_b]:font-extrabold">{cifra ?? m.texto}</p>
-          {m.pronto && <span className="inline-block mt-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">En construcción</span>}
         </div>
-      </Link>
-      {m.pantallas.length > 1 && (
-        <nav aria-label={`Pantallas de ${m.titulo}`} className="mt-auto px-3 pb-3 flex flex-wrap gap-1">
-          {m.pantallas.map((p) => (
-            <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-menta-50 hover:text-petroleo-800 transition-colors">
-              <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
-              {p.titulo}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </section>
+        <p className="text-sm text-slate-500 mt-3">{m.texto}</p>
+        {m.pronto && <span className="inline-block mt-3 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">En construcción</span>}
+      </div>
+      <Ilus className={horizontal ? 'w-[46%] max-w-56 shrink-0 mr-3 my-2 group-hover:scale-[1.03] transition-transform' : 'mt-auto w-full max-w-80 self-center px-2 pb-2 group-hover:scale-[1.03] transition-transform'} />
+    </Link>
   )
 }
