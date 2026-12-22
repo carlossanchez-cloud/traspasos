@@ -115,7 +115,7 @@ export default function MenuPrincipal() {
       cifra: r && r.enInventario != null && <Cifra n={r.enInventario} texto={r.enInventario === 1 ? 'activo en inventario' : 'activos en inventario'} /> },
     'gestion-flota': { m: modulo('gestion-flota'), foto: { src: equipo, recorte: true },
       cifra: r && <Cifra n={r.documentosVencidos} alerta={r.documentosVencidos > 0} texto={r.documentosVencidos === 1 ? 'vehículo con SOAT o tecnomecánica vencidos' : 'vehículos con SOAT o tecnomecánica vencidos'} /> },
-    operaciones: { m: modulo('operaciones'), foto: { src: fotoOperaciones, pos: 'object-[50%_35%]' } },
+    operaciones: { m: modulo('operaciones'), foto: { src: fotoOperaciones, pos: 'object-[72%_30%]' } },
     recobros: { m: modulo('recobros'), foto: { src: fotoRecobros, pos: 'object-[50%_45%]' } },
     admin: { m: ADMIN, foto: { src: fotoAdmin, pos: 'object-[50%_55%]' },
       cifra: r && r.usuarios != null && <Cifra n={r.usuarios} texto={`${r.usuarios === 1 ? 'usuario' : 'usuarios'} en ${n(r.ciudades ?? 0)} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}`} /> },
