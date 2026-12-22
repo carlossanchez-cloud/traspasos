@@ -76,3 +76,29 @@ body {
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .fade-in { animation: fadeIn 0.2s ease-out; }
+
+/* ---------- Inicio de sesión: escena animada (components/login/Escena.jsx) ---------- */
+@keyframes escena-avanzar { from { transform: translateX(var(--desde)) } to { transform: translateX(100vw) } }
+@keyframes escena-regresar { from { transform: translateX(100vw) } to { transform: translateX(var(--desde)) } }
+.escena-carril > * { position: absolute; left: 0; bottom: 0; will-change: transform; transform: translateX(var(--desde));
+  animation: escena-avanzar var(--dur) linear infinite }
+.escena-carril.atras > * { animation-name: escena-regresar }
+.escena-lineas { background: repeating-linear-gradient(90deg, rgb(200 255 236 / 0.28) 0 34px, transparent 34px 78px) }
+@keyframes escena-niebla { to { transform: translateX(-50%) } }
+.escena-niebla { background: radial-gradient(ellipse 22% 50% at 25% 60%, rgb(190 255 232 / 0.09), transparent),
+  radial-gradient(ellipse 30% 40% at 70% 50%, rgb(190 255 232 / 0.07), transparent); background-size: 50% 100%;
+  animation: escena-niebla 140s linear infinite }
+@keyframes escena-brillo { 50% { opacity: 0.75 } }
+.escena-brillo { animation: escena-brillo 9s ease-in-out infinite }
+@keyframes escena-titilar { 50% { opacity: 0.15 } }
+.escena-estrella { opacity: 0.55; animation: escena-titilar 6s ease-in-out infinite }
+.escena-ventana { opacity: 0.5; animation: escena-titilar 7s ease-in-out infinite }
+@keyframes escena-baliza { 0%, 86%, 100% { opacity: 0.15 } 90%, 94% { opacity: 1 } }
+.escena-baliza { animation: escena-baliza 2.4s linear infinite }
+@keyframes escena-cavar { 0%, 100% { transform: rotate(-4deg) } 45%, 55% { transform: rotate(9deg) } }
+.escena-cavar { animation: escena-cavar 7s ease-in-out infinite }
+@keyframes escena-spreader { 0%, 12% { transform: translateY(0) } 42%, 58% { transform: translateY(30px) } 88%, 100% { transform: translateY(0) } }
+.escena-spreader { animation: escena-spreader 9s ease-in-out infinite }
+@keyframes escena-carro { 0%, 10% { transform: translateX(0) } 45%, 55% { transform: translateX(-70px) } 90%, 100% { transform: translateX(0) } }
+.escena-carro { animation: escena-carro 16s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .escena, .escena * { animation-play-state: paused !important } }
