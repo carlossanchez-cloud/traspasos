@@ -158,7 +158,7 @@ export default function MenuPrincipal() {
 
           {/* Filas de una tarjeta grande y una pequeña, alternando el lado. Los módulos que más usa la persona van en
               las grandes y arriba (ver lib/usoModulos.js), así que el orden cambia con el uso. */}
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3">
             {filas.flat().map(({ id, tamano }) => <Modulo key={id} {...tarjetas[id]} tamano={tamano} isAdmin={isAdmin} pendientes={pendientes} />)}
           </div>
         </div>
@@ -262,8 +262,6 @@ function Foto({ src, recorte, pos = '', ajuste = 'bottom-0 h-[90%]', apagada, cl
   )
 }
 
-// Tarjeta de un módulo: foto, título, descripción, cifra en vivo y accesos. `tamano`: pequena (foto arriba),
-// grande (2 de 3 columnas, foto a la derecha) o completa (fila entera). En celular todas van con la foto arriba.
 // Enlace al módulo; si no tiene permiso, solo un bloque sin enlace.
 function Enlace({ bloqueado, to, className, children, ...props }) {
   return bloqueado
@@ -271,6 +269,9 @@ function Enlace({ bloqueado, to, className, children, ...props }) {
     : <Link to={to} className={`group ${className}`} {...props}>{children}</Link>
 }
 
+// Tarjeta de un módulo: foto, título, descripción, cifra en vivo y accesos. `tamano`: pequena (foto arriba),
+// grande (2 de 3 columnas, foto a la derecha) o completa (fila entera). En celular todas van con la foto arriba.
+// La foto y los accesos van por dentro del marco blanco de la tarjeta, para que se lea como un solo bloque.
 const SPAN = { pequena: 'lg:col-span-1', grande: 'lg:col-span-2', completa: 'lg:col-span-3' }
 
 function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' }) {
@@ -278,14 +279,14 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
   const ancho = tamano !== 'pequena'
   const pantallas = m.pantallas.filter((p) => !p.soloAdmin || isAdmin)
   return (
-    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} overflow-hidden rounded-2xl border border-slate-200 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
+    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} gap-2 p-2 rounded-[20px] border border-slate-200 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
       <Enlace bloqueado={bloqueado} to={m.to} tabIndex={-1} aria-hidden className={`block shrink-0 ${ancho ? 'lg:w-[47%]' : ''}`}>
-        <Foto {...foto} apagada={bloqueado} className={ancho ? 'h-44 lg:h-full lg:min-h-80' : 'h-44'} />
+        <Foto {...foto} apagada={bloqueado} className={`rounded-xl ${ancho ? 'h-44 lg:h-full lg:min-h-80' : 'h-44'}`} />
       </Enlace>
       <div className="flex-1 min-w-0 flex flex-col">
-        <Enlace bloqueado={bloqueado} to={m.to} className={`block px-5 ${ancho ? 'lg:px-7 lg:pt-7' : ''}`}>
+        <Enlace bloqueado={bloqueado} to={m.to} className={`block px-3 ${ancho ? 'lg:px-5 lg:pt-5' : ''}`}>
           <div className="flex items-start gap-3">
-            <span className={`relative z-10 rounded-[14px] ring-4 ring-white -mt-6 ${ancho ? 'lg:mt-0 lg:ring-0' : ''}`}>
+            <span className={`relative z-10 rounded-[14px] ring-4 ring-white -mt-8 ${ancho ? 'lg:mt-0 lg:ring-0' : ''}`}>
               <Emblema icono={m.icono} tamano={ancho ? 'lg' : 'md'} variante={bloqueado ? 'apagado' : 'petroleo'} />
             </span>
             <div className={`pt-2 ${ancho ? 'lg:pt-0.5' : ''}`}>
@@ -298,13 +299,13 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
             </div>
           </div>
         </Enlace>
-        <div className={`px-5 pt-1.5 pb-4 ${ancho ? 'lg:px-7 lg:pt-6' : ''}`}>
+        <div className={`px-3 pt-1.5 pb-3 ${ancho ? 'lg:px-5 lg:pt-6' : ''}`}>
           <p className={`text-sm text-slate-500 mb-3 ${ancho ? 'lg:hidden' : ''}`}>{m.texto}</p>
           {bloqueado ? <Etiqueta>Solo administradores</Etiqueta>
             : m.pronto ? <Etiqueta tono="ambar">En construcción</Etiqueta>
             : cifra || <div className="h-9 w-40 rounded-lg bg-slate-100 animate-pulse" />}
         </div>
-        <nav aria-label={`Pantallas de ${m.titulo}`} className={`mt-auto border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 flex flex-wrap gap-1 ${ancho ? 'lg:px-5' : ''}`}>
+        <nav aria-label={`Pantallas de ${m.titulo}`} className={`mt-auto rounded-xl bg-slate-50 px-2 py-2 flex flex-wrap gap-1 ${ancho ? 'lg:px-3' : ''}`}>
           {bloqueado ? <span className="px-2 h-8 flex items-center text-xs text-slate-400">Pide acceso a un administrador</span>
             : (pantallas.length ? pantallas : [{ to: m.to, titulo: 'Abrir módulo', icono: m.icono }]).map((p) => (
               <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
