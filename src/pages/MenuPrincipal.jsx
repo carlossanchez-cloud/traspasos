@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { ArrowRight, LockSimple, SignOut } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, LockSimple } from '@phosphor-icons/react'
 import { useAuth } from '../lib/AuthProvider'
 import { usePendientes } from '../lib/usePendientes'
 import { supabase } from '../lib/supabaseClient'
-import { rolLabel } from '../lib/roles'
+import { useNombre } from '../lib/useNombre'
+import { moduloPorId as modulo } from '../lib/navegacion'
+import Marco from '../components/Marco'
 import { Icono, Emblema } from '../components/Icono'
 import { acomodar, leerUso, ordenarPorUso } from '../lib/usoModulos'
 import amarok from '../assets/vehicles/fleet/amarok.png'
@@ -17,49 +19,8 @@ import fotoAdmin from '../assets/menu/admin.webp'
 
 // Pantalla de entrada después del login: cómo va cada módulo y acceso directo a sus pantallas.
 // Gestión de flota es solo para administradores.
-const MODULOS = [
-  {
-    id: 'sustitutos', to: '/sustitutos', titulo: 'Sustitutos', icono: 'flota', texto: 'Vehículos sustitutos para los clientes',
-    pantallas: [
-      { to: '/sustitutos', titulo: 'Flota', icono: 'flota' },
-      { to: '/mapa', titulo: 'Mapa', icono: 'mapa' },
-      { to: '/solicitudes', titulo: 'Solicitar', icono: 'solicitar' },
-      { to: '/asignaciones', titulo: 'Asignaciones', icono: 'asignaciones', soloAdmin: true, contador: true },
-      { to: '/actas', titulo: 'Actas', icono: 'actas' },
-      { to: '/informes', titulo: 'Informes', icono: 'informes' },
-      { to: '/gastos', titulo: 'Gastos', icono: 'gastos' },
-    ],
-  },
-  {
-    id: 'inventario', to: '/inventario', titulo: 'Inventario', icono: 'inventario', texto: 'Activos recuperados para venta o recolocación',
-    pantallas: [
-      { to: '/inventario', titulo: 'Resumen', icono: 'resumen' },
-      { to: '/inventario/tecnico', titulo: 'Técnico', icono: 'tecnico' },
-      { to: '/inventario/comercial', titulo: 'Comercial', icono: 'comercial' },
-    ],
-  },
-  {
-    id: 'gestion-flota', to: '/gestion-flota', titulo: 'Gestión de flota', icono: 'gestion-flota', texto: 'Mantenimiento, documentos y costos', soloAdmin: true,
-    pantallas: [
-      { to: '/gestion-flota/mantenimiento', titulo: 'Mantenimiento', icono: 'mantenimiento' },
-      { to: '/gestion-flota/kilometraje-adicional', titulo: 'Km adicional', icono: 'kilometraje' },
-      { to: '/gestion-flota/costos-repuestos', titulo: 'Repuestos', icono: 'repuestos' },
-      { to: '/gestion-flota/gestion-documental', titulo: 'Documentos', icono: 'documental' },
-      { to: '/gestion-flota/rentabilidad', titulo: 'Rentabilidad', icono: 'rentabilidad' },
-      { to: '/gestion-flota/kpis', titulo: 'KPIs', icono: 'kpis' },
-    ],
-  },
-  { id: 'operaciones', to: '/operaciones', titulo: 'Operaciones', icono: 'operaciones', texto: 'Inspecciones de activos nuevos', pronto: true,
-    pantallas: [{ to: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'inspecciones' }] },
-  { id: 'recobros', to: '/recobros', titulo: 'Recobros', icono: 'recobros', texto: 'Informes de recobro a clientes', pronto: true, pantallas: [] },
-]
-const modulo = (id) => MODULOS.find((m) => m.id === id)
-const ADMIN = { id: 'admin', to: '/admin', titulo: 'Administrador', icono: 'admin', texto: 'Ciudades, usuarios y roles', pantallas: [] }
-
 const n = (x) => new Intl.NumberFormat('es-CO').format(x)
 const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
-const iniciales = (t) => t.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
-const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 // Cifras en vivo para las tarjetas. Si una consulta falla (p. ej. falta un paso SQL) esa cifra queda en null.
 function useResumen() {
@@ -95,13 +56,11 @@ function useResumen() {
 }
 
 export default function MenuPrincipal() {
-  const { session, profile, isAdmin, signOut } = useAuth()
+  const { isAdmin } = useAuth()
   const pendientes = usePendientes(isAdmin)
   const r = useResumen()
   const [uso] = useState(leerUso)
-  const meta = session?.user?.user_metadata || {}
-  const correo = profile?.email || session?.user?.email || ''
-  const nombre = meta.full_name || meta.name || capital(correo.split('@')[0].split('.')[0] || '')
+  const { nombre } = useNombre()
   const hoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
   const paraHoy = [
@@ -117,7 +76,7 @@ export default function MenuPrincipal() {
       cifra: r && <Cifra n={r.documentosVencidos} alerta={r.documentosVencidos > 0} texto={r.documentosVencidos === 1 ? 'vehículo con SOAT o tecnomecánica vencidos' : 'vehículos con SOAT o tecnomecánica vencidos'} /> },
     operaciones: { m: modulo('operaciones'), foto: { src: fotoOperaciones, pos: 'object-[72%_30%]' } },
     recobros: { m: modulo('recobros'), foto: { src: fotoRecobros, pos: 'object-[50%_45%]' } },
-    admin: { m: ADMIN, foto: { src: fotoAdmin, pos: 'object-[50%_55%]' },
+    admin: { m: modulo('admin'), foto: { src: fotoAdmin, pos: 'object-[50%_55%]' },
       cifra: r && r.usuarios != null && <Cifra n={r.usuarios} texto={`${r.usuarios === 1 ? 'usuario' : 'usuarios'} en ${n(r.ciudades ?? 0)} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}`} /> },
   }
   // Los módulos sin permiso van siempre al final.
@@ -126,16 +85,7 @@ export default function MenuPrincipal() {
   const filas = acomodar([...ordenarPorUso(permitidos, uso), ...visibles.filter((id) => !permitidos.includes(id))])
 
   return (
-    <div className="min-h-screen bg-[#e8eeed] lg:flex">
-      <Lateral nombre={nombre} correo={correo} rol={profile?.role} isAdmin={isAdmin} signOut={signOut} />
-
-      {/* Celular: barra superior */}
-      <header className="lg:hidden bg-petroleo-800 text-white px-4 py-3 flex items-center justify-between">
-        <img src="/rentandes-logo-blanco.png" alt="rentandes" className="h-7 w-auto" />
-        <button onClick={signOut} aria-label="Cerrar sesión" className="w-9 h-9 grid place-items-center rounded-lg text-petroleo-100 hover:bg-white/10"><SignOut weight="bold" className="w-5 h-5" /></button>
-      </header>
-
-      <main className="flex-1 min-w-0 px-4 py-6 sm:px-8 lg:py-8">
+    <Marco fondo="bg-[#e8eeed]" className="px-4 py-6 sm:px-8 lg:py-8" pendientes={pendientes}>
         <div className="max-w-6xl">
           <header className="mb-6">
             <h1 className="text-3xl font-extrabold text-petroleo-800 text-balance">Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''}</h1>
@@ -162,52 +112,7 @@ export default function MenuPrincipal() {
             {filas.flat().map(({ id, tamano }) => <Modulo key={id} {...tarjetas[id]} tamano={tamano} isAdmin={isAdmin} pendientes={pendientes} />)}
           </div>
         </div>
-      </main>
-    </div>
-  )
-}
-
-// Menú lateral (computador): logo, módulos con su emblema, Administrador y la persona que entró.
-function Lateral({ nombre, correo, rol, isAdmin, signOut }) {
-  const enlace = ({ isActive }) => `group flex items-center gap-3 rounded-lg px-2.5 h-10 text-sm transition-colors ${isActive
-    ? 'bg-menta-500 text-petroleo-900 font-bold shadow-[0_2px_8px_-2px_rgb(0_215_156/0.5)]'
-    : 'text-petroleo-100 font-medium hover:bg-white/[0.07] hover:text-white'}`
-  return (
-    <nav className="hidden lg:flex flex-col w-60 shrink-0 bg-petroleo-800 sticky top-0 h-screen">
-      <Link to="/" className="px-5 pt-5 pb-4"><img src="/rentandes-logo-blanco.png" alt="rentandes" className="h-8 w-auto" /></Link>
-      <div className="px-3 flex-1 overflow-y-auto">
-        <NavLink to="/" end className={enlace}>
-          {({ isActive }) => <><Icono nombre="resumen" className={`w-5 h-5 ${isActive ? 'text-petroleo-900 [--duo:var(--color-menta-200)]' : ''}`} /> Menú principal</>}
-        </NavLink>
-        <p className="px-2.5 pt-5 pb-2 text-[11px] font-bold uppercase tracking-wider text-petroleo-300">Módulos</p>
-        <div className="flex flex-col gap-1">
-          {MODULOS.filter((m) => !m.soloAdmin || isAdmin).map((m) => (
-            <NavLink key={m.id} to={m.to} className={enlace}>
-              <Emblema icono={m.icono} tamano="sm" variante="lateral" />
-              <span className="truncate flex-1">{m.titulo}</span>
-              {m.pronto && <span className="text-[10px] text-petroleo-300">pronto</span>}
-            </NavLink>
-          ))}
-        </div>
-        {isAdmin && (
-          <div className="mt-4 pt-4 border-t border-white/10">
-            <NavLink to="/admin" className={enlace}><Icono nombre="admin" className="w-5 h-5 text-petroleo-100 [--duo:rgb(0_215_156/0.28)]" /> Administrador</NavLink>
-          </div>
-        )}
-      </div>
-      <div className="mx-3 mb-3 p-2.5 rounded-xl bg-petroleo-900/60 flex items-center gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-menta-500 text-petroleo-900 grid place-items-center font-extrabold text-sm" aria-hidden>
-          {iniciales(nombre.includes(' ') ? nombre : correo.split('@')[0] || nombre || '?')}
-        </span>
-        <div className="min-w-0 flex-1 text-xs">
-          <p className="text-white font-semibold truncate" title={correo}>{nombre || correo}</p>
-          <p className="text-petroleo-300 truncate">{rolLabel(rol)}</p>
-        </div>
-        <button onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión" className="w-8 h-8 grid place-items-center rounded-lg text-petroleo-100 hover:text-white hover:bg-white/10">
-          <SignOut weight="bold" className="w-4 h-4" />
-        </button>
-      </div>
-    </nav>
+    </Marco>
   )
 }
 
@@ -310,7 +215,7 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
             : (pantallas.length ? pantallas : [{ to: m.to, titulo: 'Abrir módulo', icono: m.icono }]).map((p) => (
               <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
                 <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
-                {p.titulo}
+                {p.corto ?? p.titulo}
                 {p.contador && pendientes > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes}</span>}
               </Link>
             ))}

@@ -301,7 +301,9 @@ await paso('Admin: agregar ciudad', async () => {
   ok(db.ciudades.some((c) => c.nombre === 'Manizales'), 'no se agregó')
 })
 await paso('Menú lateral: todos los enlaces abren', async () => {
-  for (const name of ['Flota', 'Mapa', 'Solicitar', 'Asignaciones', 'Actas', 'Informes', 'Gastos', 'Administrador', 'Menú principal']) {
+  // Las pantallas de Sustitutos salen en el menú lateral cuando se está dentro del módulo.
+  await ir('/sustitutos')
+  for (const name of ['Flota', 'Mapa', 'Solicitar', 'Asignaciones', 'Actas', 'Informes', 'Gastos', 'Administrador', 'Sustitutos', 'Menú principal']) {
     await p.getByRole('link', { name: new RegExp(`^${name}`) }).first().click(); await p.waitForTimeout(300)
   }
   ok(p.url().endsWith('/'), 'Menú principal no lleva al inicio')

@@ -1,39 +1,12 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Icon } from '../../lib/icons'
-import { useAuth } from '../../lib/AuthProvider'
-import { rolLabel } from '../../lib/roles'
+import Marco from '../../components/Marco'
 
-// Modulo del menu principal con submodulos (Gestion de flota, Operaciones): encabezado con pestanas, pagina de
+// Modulo del menu principal con submodulos (Gestion de flota, Operaciones): menu lateral de la app, pagina de
 // inicio con una tarjeta por submodulo y la pagina de cada submodulo mientras esta en construccion.
 // `modulo` = { base, titulo, intro, submodulos: [{ to, icon, titulo, corto, texto }] } (ver src/lib/modulos.js).
-const tabCls = ({ isActive }) => `text-sm font-bold px-3 py-2 rounded-lg whitespace-nowrap ${isActive ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`
-
-function ModuloLayout({ modulo, children }) {
-  const { profile, signOut } = useAuth()
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-slate-900 text-slate-100">
-        <div className="px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white">
-              <Icon name="Menu" className="w-4 h-4" /> Menú principal
-            </Link>
-            <span className="text-slate-600">/</span>
-            <span className="font-black">{modulo.titulo}</span>
-          </div>
-          <nav className="flex gap-1 bg-slate-800 rounded-xl p-1 overflow-x-auto max-w-full">
-            <NavLink to={modulo.base} end className={tabCls}>Inicio</NavLink>
-            {modulo.submodulos.map((m) => <NavLink key={m.to} to={m.to} className={tabCls}>{m.corto}</NavLink>)}
-          </nav>
-          <div className="hidden sm:flex items-center gap-3 text-xs text-slate-400">
-            <span className="hidden 2xl:inline">{profile?.email} · {rolLabel(profile?.role)}</span>
-            <button onClick={signOut} className="flex items-center gap-1 text-slate-300 hover:text-white"><Icon name="LogOut" className="w-3.5 h-3.5" /> Salir</button>
-          </div>
-        </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 py-6">{children}</main>
-    </div>
-  )
+function ModuloLayout({ children }) {
+  return <Marco className="px-4 py-6 md:px-8"><div className="max-w-6xl">{children}</div></Marco>
 }
 
 export default function ModuloInicio({ modulo }) {
