@@ -126,7 +126,7 @@ export default function MenuPrincipal() {
   const filas = acomodar([...ordenarPorUso(permitidos, uso), ...visibles.filter((id) => !permitidos.includes(id))])
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:flex">
+    <div className="min-h-screen bg-[#e8eeed] lg:flex">
       <Lateral nombre={nombre} correo={correo} rol={profile?.role} isAdmin={isAdmin} signOut={signOut} />
 
       {/* Celular: barra superior */}
@@ -279,7 +279,7 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
   const ancho = tamano !== 'pequena'
   const pantallas = m.pantallas.filter((p) => !p.soloAdmin || isAdmin)
   return (
-    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} gap-2 p-2 rounded-[20px] border border-slate-200 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
+    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} gap-2 p-2 rounded-[20px] border border-slate-300 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
       <Enlace bloqueado={bloqueado} to={m.to} tabIndex={-1} aria-hidden className={`block shrink-0 ${ancho ? 'lg:w-[47%]' : ''}`}>
         <Foto {...foto} apagada={bloqueado} className={`rounded-xl ${ancho ? 'h-44 lg:h-full lg:min-h-80' : 'h-44'}`} />
       </Enlace>

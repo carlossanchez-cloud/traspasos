@@ -41,8 +41,8 @@
   --color-menta-400: #1ddba6;
   --color-menta-500: #00d79c;
   --color-menta-700: #00936c;
-  --shadow-tarjeta: 0 1px 2px rgb(0 54 51 / 0.06), 0 4px 16px -6px rgb(0 54 51 / 0.10);
-  --shadow-elevada: 0 12px 32px -8px rgb(0 54 51 / 0.25);
+  --shadow-tarjeta: 0 1px 2px rgb(0 54 51 / 0.10), 0 4px 10px -2px rgb(0 54 51 / 0.10), 0 14px 30px -10px rgb(0 54 51 / 0.28);
+  --shadow-elevada: 0 2px 4px rgb(0 54 51 / 0.10), 0 20px 40px -10px rgb(0 54 51 / 0.38);
 }
 
 /* Íconos duotono (Phosphor): el relleno toma --duo; por defecto un menta suave sobre fondos claros. */
