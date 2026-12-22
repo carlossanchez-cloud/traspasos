@@ -167,11 +167,13 @@ function Foto({ src, recorte, pos = '', ajuste = 'bottom-0 h-[90%]', apagada, cl
   )
 }
 
-// Enlace al módulo; si no tiene permiso, solo un bloque sin enlace.
-function Enlace({ bloqueado, to, className, children, ...props }) {
+// Enlace al módulo en el título; si no tiene permiso, solo un bloque sin enlace. Su capa ::after cubre toda la
+// tarjeta, así que un clic en cualquier parte abre el módulo; solo los accesos a cada pantalla (que van por
+// encima, z-[2]) llevan a otro lado.
+function Enlace({ bloqueado, to, className, children }) {
   return bloqueado
     ? <div className={className} title="Solo para administradores">{children}</div>
-    : <Link to={to} className={`group ${className}`} {...props}>{children}</Link>
+    : <Link to={to} className={`${className} outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[20px] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-menta-500`}>{children}</Link>
 }
 
 // Tarjeta de un módulo: foto, título, descripción, cifra en vivo y accesos. `tamano`: pequena (foto arriba),
@@ -184,10 +186,10 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
   const ancho = tamano !== 'pequena'
   const pantallas = m.pantallas.filter((p) => !p.soloAdmin || isAdmin)
   return (
-    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} gap-2 p-2 rounded-[20px] border border-slate-300 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
-      <Enlace bloqueado={bloqueado} to={m.to} tabIndex={-1} aria-hidden className={`block shrink-0 ${ancho ? 'lg:w-[47%]' : ''}`}>
+    <section className={`group relative ${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} gap-2 p-2 rounded-[20px] border border-slate-300 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
+      <div className={`shrink-0 ${ancho ? 'lg:w-[47%]' : ''}`}>
         <Foto {...foto} apagada={bloqueado} className={`rounded-xl ${ancho ? 'h-44 lg:h-full lg:min-h-80' : 'h-44'}`} />
-      </Enlace>
+      </div>
       <div className="flex-1 min-w-0 flex flex-col">
         <Enlace bloqueado={bloqueado} to={m.to} className={`block px-3 ${ancho ? 'lg:px-5 lg:pt-5' : ''}`}>
           <div className="flex items-start gap-3">
@@ -213,7 +215,7 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
         <nav aria-label={`Pantallas de ${m.titulo}`} className={`mt-auto rounded-xl bg-slate-50 px-2 py-2 flex flex-wrap gap-1 ${ancho ? 'lg:px-3' : ''}`}>
           {bloqueado ? <span className="px-2 h-8 flex items-center text-xs text-slate-400">Pide acceso a un administrador</span>
             : (pantallas.length ? pantallas : [{ to: m.to, titulo: 'Abrir módulo', icono: m.icono }]).map((p) => (
-              <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
+              <Link key={p.to} to={p.to} className="relative z-[2] inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
                 <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
                 {p.corto ?? p.titulo}
                 {p.contador && pendientes > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes}</span>}
