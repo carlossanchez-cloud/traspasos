@@ -1,13 +1,14 @@
 import * as S from './siluetas'
+import * as V from './vehiculos'
 
 // Fondo animado del inicio de sesión: atardecer sobre la cordillera, puerto, ciudad y obra, y una vía con vehículos
 // livianos, pesados y maquinaria pasando en los dos sentidos. Todo son siluetas (components/login/siluetas.js).
 // Con "reducir movimiento" activado en el equipo, la escena queda quieta (ver index.css).
 
-// Carriles: los vehículos de un carril van a la misma velocidad, así nunca se alcanzan entre sí.
-const ATRAS = { dur: 84, lista: [[S.tractomula, 0], [S.suv, 0.3], [S.volqueta, 0.52], [S.pickup, 0.8]] }
-const ADELANTE = { dur: 56, lista: [[S.pickup, 0], [S.retro, 0.26], [S.sedan, 0.55], [S.furgon, 0.76]] }
-const ANCHO_MAX = S.tractomula.ancho
+// Carriles: los vehículos de un carril van a la misma velocidad, así nunca se alcanzan entre sí. La fase reparte
+// el espacio según el largo de cada uno, para que no se monten ni en la pantalla del celular.
+const ATRAS = { dur: 84, lista: [[V.tractomula, 0.81], [V.suv, 0.4], [V.volqueta, 0.22], [V.pickup, 0]] }
+const ADELANTE = { dur: 56, lista: [[V.furgon, 0.77], [V.sedan, 0.56], [V.retro, 0.26], [V.pickup, 0.03]] }
 const LEJOS = S.cordillera(1600, 400, 3, 0.2, 0.62, 7)
 
 // Estrellas tenues en lo alto del cielo (posiciones fijas)
@@ -52,9 +53,10 @@ export default function Escena() {
 }
 
 function Carril({ dur, lista, atras, className }) {
+  const max = Math.max(...lista.map(([v]) => v.ancho))
   return (
     <div className={`escena-carril ${atras ? 'atras' : ''} absolute inset-x-0 h-0 ${className}`}
-      style={{ '--dur': `${dur}s`, '--desde': `calc(-${ANCHO_MAX} * var(--s) * var(--k))` }}>
+      style={{ '--dur': `${dur}s`, '--desde': `calc(-${max} * var(--s) * var(--k))` }}>
       {lista.map(([v, fase], i) => (
         <div key={i} style={{ width: `calc(${v.ancho} * var(--s) * var(--k))`, animationDelay: `-${(fase * dur).toFixed(1)}s` }}>
           <Vehiculo v={v} className={atras ? '-scale-x-100' : ''} />
@@ -64,14 +66,20 @@ function Carril({ dur, lista, atras, className }) {
   )
 }
 
+// Silueta trazada de una foto (vehiculos.js), con rines, faro encendido con su haz de luz y luz trasera.
 function Vehiculo({ v, className = '' }) {
-  const [hx, hy] = v.frente || []
+  const k = v.w / v.ancho // píxeles del dibujo por decímetro
+  const [hx, hy] = v.frente
+  const [tx, ty] = v.atras
   return (
-    <svg viewBox={`0 0 ${v.ancho} ${v.alto}`} overflow="visible" className={`block w-full h-auto ${className}`}>
-      {v.frente && <polygon points={`${hx},${hy - 0.8} ${hx + 46},${hy - 5} ${hx + 46},${v.alto + 1.5} ${hx},${hy + 1}`} fill="url(#escena-haz)" />}
-      <Figura v={v} />
-      {v.frente && <circle cx={hx} cy={hy} r="1" fill="#eafff7" />}
-      {v.atras && <><circle cx={v.atras[0]} cy={v.atras[1]} r="2.6" fill="#ff4545" opacity="0.25" /><circle cx={v.atras[0]} cy={v.atras[1]} r="0.8" fill="#ff6a6a" /></>}
+    <svg viewBox={`0 0 ${v.w} ${v.h}`} overflow="visible" className={`block w-full h-auto ${className}`}>
+      <polygon points={`${hx},${hy - 0.8 * k} ${hx + 46 * k},${hy - 5 * k} ${hx + 46 * k},${v.h + 1.5 * k} ${hx},${hy + k}`} fill="url(#escena-haz)" />
+      <path d={v.d} fill="currentColor" />
+      <g fill="var(--vidrio)">{v.ruedas.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.58} />)}</g>
+      <g fill="currentColor">{v.ruedas.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.2} />)}</g>
+      <circle cx={hx} cy={hy} r={k} fill="#eafff7" />
+      <circle cx={tx} cy={ty} r={2.6 * k} fill="#ff4545" opacity="0.25" />
+      <circle cx={tx} cy={ty} r={0.8 * k} fill="#ff6a6a" />
     </svg>
   )
 }
