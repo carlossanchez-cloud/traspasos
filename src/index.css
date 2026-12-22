@@ -27,6 +27,28 @@
   --color-slate-800: #0a4540;
   --color-slate-900: #003633; /* Petróleo de rentandes.com: encabezado, menú lateral, tarjetas y títulos */
   --color-slate-950: #00221f;
+
+  /* Escalas con nombre propio para el menú principal (mismos tonos de la marca). */
+  --color-petroleo-50: #e6f0ef;
+  --color-petroleo-100: #c4d9d7;
+  --color-petroleo-300: #5d8c88;
+  --color-petroleo-500: #12504b;
+  --color-petroleo-700: #0a4540;
+  --color-petroleo-800: #003633;
+  --color-petroleo-900: #00221f;
+  --color-menta-50: #e6fbf5;
+  --color-menta-200: #8cecd0;
+  --color-menta-400: #1ddba6;
+  --color-menta-500: #00d79c;
+  --color-menta-700: #00936c;
+  --shadow-tarjeta: 0 1px 2px rgb(0 54 51 / 0.06), 0 4px 16px -6px rgb(0 54 51 / 0.10);
+  --shadow-elevada: 0 12px 32px -8px rgb(0 54 51 / 0.25);
+}
+
+/* Íconos duotono (Phosphor): el relleno toma --duo; por defecto un menta suave sobre fondos claros. */
+@layer components {
+  .duo { --duo: var(--color-menta-200); }
+  .duo [opacity] { fill: var(--duo); opacity: 1; }
 }
 
 :root {
