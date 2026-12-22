@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
+import { registrarRuta } from './lib/usoModulos'
 import { AuthProvider, useAuth } from './lib/AuthProvider'
 import { Icon } from './lib/icons'
 import { rolLabel } from './lib/roles'
@@ -106,6 +108,13 @@ function Gate({ children }) {
   return children
 }
 
+// Cuenta a qué módulos entra cada persona, para ordenar el menú principal por uso.
+function RegistrarUso() {
+  const { pathname } = useLocation()
+  useEffect(() => { registrarRuta(pathname) }, [pathname])
+  return null
+}
+
 function RequireAdmin({ children }) {
   const { isAdmin } = useAuth()
   return isAdmin ? children : <Navigate to="/" replace />
@@ -115,6 +124,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RegistrarUso />
         <Routes>
           {/* Sin login: el cliente entra con el enlace que le comparte el gestor, fuera del Gate de Google OAuth. */}
           <Route path="/acta-publica/:token" element={<ActaPublica />} />

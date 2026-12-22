@@ -6,6 +6,7 @@ import { usePendientes } from '../lib/usePendientes'
 import { supabase } from '../lib/supabaseClient'
 import { rolLabel } from '../lib/roles'
 import { Icono, Emblema } from '../components/Icono'
+import { acomodar, leerUso, ordenarPorUso } from '../lib/usoModulos'
 import amarok from '../assets/vehicles/fleet/amarok.png'
 import maquinas from '../assets/menu/maquinas.webp'
 import equipo from '../assets/menu/equipo.webp'
@@ -97,6 +98,7 @@ export default function MenuPrincipal() {
   const { session, profile, isAdmin, signOut } = useAuth()
   const pendientes = usePendientes(isAdmin)
   const r = useResumen()
+  const [uso] = useState(leerUso)
   const meta = session?.user?.user_metadata || {}
   const correo = profile?.email || session?.user?.email || ''
   const nombre = meta.full_name || meta.name || capital(correo.split('@')[0].split('.')[0] || '')
@@ -106,6 +108,22 @@ export default function MenuPrincipal() {
     isAdmin && pendientes > 0 && { to: '/asignaciones', icono: 'asignaciones', texto: `${pendientes} ${pendientes === 1 ? 'solicitud por asignar' : 'solicitudes por asignar'}`, urgente: true },
     isAdmin && r?.documentosVencidos > 0 && { to: '/sustitutos', icono: 'documental', texto: `${r.documentosVencidos} ${r.documentosVencidos === 1 ? 'vehículo' : 'vehículos'} con SOAT o tecnomecánica vencidos` },
   ].filter(Boolean)
+
+  const tarjetas = {
+    sustitutos: { m: modulo('sustitutos'), foto: { src: amarok, recorte: true, ajuste: 'bottom-[4%] h-[84%] [mask-image:linear-gradient(to_bottom,black_72%,transparent_90%)]' }, cifra: r && <CifraFlota f={r.flota} /> },
+    inventario: { m: modulo('inventario'), foto: { src: maquinas, recorte: true },
+      cifra: r && r.enInventario != null && <Cifra n={r.enInventario} texto={r.enInventario === 1 ? 'activo en inventario' : 'activos en inventario'} /> },
+    'gestion-flota': { m: modulo('gestion-flota'), foto: { src: equipo, recorte: true },
+      cifra: r && <Cifra n={r.documentosVencidos} alerta={r.documentosVencidos > 0} texto={r.documentosVencidos === 1 ? 'vehículo con SOAT o tecnomecánica vencidos' : 'vehículos con SOAT o tecnomecánica vencidos'} /> },
+    operaciones: { m: modulo('operaciones'), foto: { src: fotoOperaciones, pos: 'object-[50%_35%]' } },
+    recobros: { m: modulo('recobros'), foto: { src: fotoRecobros, pos: 'object-[50%_45%]' } },
+    admin: { m: ADMIN, foto: { src: fotoAdmin, pos: 'object-[50%_55%]' },
+      cifra: r && r.usuarios != null && <Cifra n={r.usuarios} texto={`${r.usuarios === 1 ? 'usuario' : 'usuarios'} en ${n(r.ciudades ?? 0)} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}`} /> },
+  }
+  // Los módulos sin permiso van siempre al final.
+  const visibles = Object.keys(tarjetas).filter((id) => id !== 'admin' || isAdmin)
+  const permitidos = visibles.filter((id) => !tarjetas[id].m.soloAdmin || isAdmin)
+  const filas = acomodar([...ordenarPorUso(permitidos, uso), ...visibles.filter((id) => !permitidos.includes(id))])
 
   return (
     <div className="min-h-screen bg-slate-50 lg:flex">
@@ -138,19 +156,10 @@ export default function MenuPrincipal() {
             </section>
           )}
 
-          {/* Todas las tarjetas con el mismo formato: foto, título, cifra y accesos. Cada tarjeta ocupa 4 filas de la
-              cuadrícula (subgrid) para que esas partes queden alineadas entre tarjetas de la misma fila. */}
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            <Modulo m={modulo('sustitutos')} foto={{ src: amarok, recorte: true, pos: 'right-[-6%] bottom-[-14%] w-[82%]' }} isAdmin={isAdmin} pendientes={pendientes}
-              cifra={r && <CifraFlota f={r.flota} />} />
-            <Modulo m={modulo('inventario')} foto={{ src: maquinas, recorte: true, pos: 'right-[-4%] bottom-[-6%] w-[92%]' }} isAdmin={isAdmin}
-              cifra={r && r.enInventario != null && <Cifra n={r.enInventario} texto={r.enInventario === 1 ? 'activo en inventario' : 'activos en inventario'} />} />
-            <Modulo m={modulo('gestion-flota')} foto={{ src: equipo, recorte: true, pos: 'right-[2%] bottom-[-10%] w-[78%]' }} isAdmin={isAdmin}
-              cifra={r && <Cifra n={r.documentosVencidos} alerta={r.documentosVencidos > 0} texto={r.documentosVencidos === 1 ? 'vehículo con SOAT o tecnomecánica vencidos' : 'vehículos con SOAT o tecnomecánica vencidos'} />} />
-            <Modulo m={modulo('operaciones')} foto={{ src: fotoOperaciones, pos: 'object-[50%_35%]' }} isAdmin={isAdmin} />
-            <Modulo m={modulo('recobros')} foto={{ src: fotoRecobros, pos: 'object-[50%_45%]' }} isAdmin={isAdmin} />
-            {isAdmin && <Modulo m={ADMIN} foto={{ src: fotoAdmin, pos: 'object-[50%_55%]' }} isAdmin={isAdmin}
-              cifra={r && r.usuarios != null && <Cifra n={r.usuarios} texto={`${r.usuarios === 1 ? 'usuario' : 'usuarios'} en ${n(r.ciudades ?? 0)} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}`} />} />}
+          {/* Filas de una tarjeta grande y una pequeña, alternando el lado. Los módulos que más usa la persona van en
+              las grandes y arriba (ver lib/usoModulos.js), así que el orden cambia con el uso. */}
+          <div className="grid gap-5 lg:grid-cols-3">
+            {filas.flat().map(({ id, tamano }) => <Modulo key={id} {...tarjetas[id]} tamano={tamano} isAdmin={isAdmin} pendientes={pendientes} />)}
           </div>
         </div>
       </main>
@@ -233,15 +242,15 @@ function CifraFlota({ f }) {
   )
 }
 
-// Foto de la tarjeta, siempre del mismo alto. `recorte` = foto sin fondo sobre el panel petróleo de la marca;
-// si no, foto completa con un velo petróleo abajo para que todas se vean de la misma familia.
-function Foto({ src, recorte, pos = '', apagada }) {
+// Foto de la tarjeta. `recorte` = foto sin fondo sobre el panel petróleo de la marca; si no, foto completa con un
+// velo petróleo abajo para que todas se vean de la misma familia.
+function Foto({ src, recorte, pos = '', ajuste = 'bottom-0 h-[90%]', apagada, className = '' }) {
   return (
-    <div className={`relative h-44 overflow-hidden isolate bg-petroleo-800 ${apagada ? 'grayscale opacity-60' : ''}`}>
+    <div className={`relative overflow-hidden isolate bg-petroleo-800 ${apagada ? 'grayscale opacity-60' : ''} ${className}`}>
       {recorte ? (
         <>
           <div aria-hidden className="absolute -z-10 inset-0 bg-[radial-gradient(80%_90%_at_80%_100%,rgb(0_215_156/0.30),transparent_65%),radial-gradient(70%_70%_at_0%_0%,rgb(18_80_75/0.95),transparent_70%)]" />
-          <img src={src} alt="" aria-hidden className={`absolute max-w-none drop-shadow-[0_14px_16px_rgb(0_0_0/0.4)] group-hover:scale-[1.03] origin-bottom transition-transform duration-500 ${pos}`} />
+          <img src={src} alt="" aria-hidden className={`absolute inset-x-[4%] w-[92%] ${ajuste} object-contain object-bottom drop-shadow-[0_14px_16px_rgb(0_0_0/0.4)] group-hover:scale-[1.03] origin-bottom transition-transform duration-500`} />
         </>
       ) : (
         <>
@@ -253,47 +262,59 @@ function Foto({ src, recorte, pos = '', apagada }) {
   )
 }
 
-// Tarjeta de un módulo. Las 4 partes (foto + título, descripción, cifra, accesos) son filas de la cuadrícula
-// de afuera, así que quedan a la misma altura en todas las tarjetas de una fila.
-function Modulo({ m, foto, cifra, isAdmin, pendientes = 0 }) {
+// Tarjeta de un módulo: foto, título, descripción, cifra en vivo y accesos. `tamano`: pequena (foto arriba),
+// grande (2 de 3 columnas, foto a la derecha) o completa (fila entera). En celular todas van con la foto arriba.
+// Enlace al módulo; si no tiene permiso, solo un bloque sin enlace.
+function Enlace({ bloqueado, to, className, children, ...props }) {
+  return bloqueado
+    ? <div className={className} title="Solo para administradores">{children}</div>
+    : <Link to={to} className={`group ${className}`} {...props}>{children}</Link>
+}
+
+const SPAN = { pequena: 'lg:col-span-1', grande: 'lg:col-span-2', completa: 'lg:col-span-3' }
+
+function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' }) {
   const bloqueado = m.soloAdmin && !isAdmin
+  const ancho = tamano !== 'pequena'
   const pantallas = m.pantallas.filter((p) => !p.soloAdmin || isAdmin)
   return (
-    <section className={`row-span-4 grid grid-rows-subgrid gap-0 overflow-hidden rounded-2xl border bg-white transition-[box-shadow,border-color] ${bloqueado ? 'border-slate-200' : 'border-slate-200 shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
-      {(() => {
-        const cuerpo = (
-          <>
-            <Foto {...foto} apagada={bloqueado} />
-            <div className="px-5 relative flex items-start gap-3">
-              <span className="-mt-6 rounded-[14px] ring-4 ring-white"><Emblema icono={m.icono} variante={bloqueado ? 'apagado' : 'petroleo'} /></span>
-              <h2 className="pt-2 text-lg font-bold text-petroleo-800 flex items-center gap-1.5">
+    <section className={`${SPAN[tamano]} flex flex-col ${ancho ? 'lg:flex-row-reverse' : ''} overflow-hidden rounded-2xl border border-slate-200 bg-white transition-[box-shadow,border-color] ${bloqueado ? '' : 'shadow-tarjeta hover:shadow-elevada hover:border-menta-500/60'}`}>
+      <Enlace bloqueado={bloqueado} to={m.to} tabIndex={-1} aria-hidden className={`block shrink-0 ${ancho ? 'lg:w-[47%]' : ''}`}>
+        <Foto {...foto} apagada={bloqueado} className={ancho ? 'h-44 lg:h-full lg:min-h-80' : 'h-44'} />
+      </Enlace>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Enlace bloqueado={bloqueado} to={m.to} className={`block px-5 ${ancho ? 'lg:px-7 lg:pt-7' : ''}`}>
+          <div className="flex items-start gap-3">
+            <span className={`relative z-10 rounded-[14px] ring-4 ring-white -mt-6 ${ancho ? 'lg:mt-0 lg:ring-0' : ''}`}>
+              <Emblema icono={m.icono} tamano={ancho ? 'lg' : 'md'} variante={bloqueado ? 'apagado' : 'petroleo'} />
+            </span>
+            <div className={`pt-2 ${ancho ? 'lg:pt-0.5' : ''}`}>
+              <h2 className={`${ancho ? 'text-lg lg:text-2xl' : 'text-lg'} font-bold text-petroleo-800 flex items-center gap-1.5`}>
                 {m.titulo}
                 {bloqueado ? <LockSimple weight="bold" className="w-4 h-4 text-slate-400" />
                   : <ArrowRight weight="bold" className="w-4 h-4 text-menta-700 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />}
               </h2>
+              {ancho && <p className="hidden lg:block text-sm text-slate-500">{m.texto}</p>}
             </div>
-          </>
-        )
-        return bloqueado
-          ? <div className="row-span-2 grid grid-rows-subgrid" title="Solo para administradores">{cuerpo}</div>
-          : <Link to={m.to} className="group row-span-2 grid grid-rows-subgrid">{cuerpo}</Link>
-      })()}
-      <div className="px-5 pt-1.5 pb-4">
-        <p className="text-sm text-slate-500 mb-3">{m.texto}</p>
-        {bloqueado ? <Etiqueta>Solo administradores</Etiqueta>
-          : m.pronto ? <Etiqueta tono="ambar">En construcción</Etiqueta>
-          : cifra || <div className="h-9 w-40 rounded-lg bg-slate-100 animate-pulse" />}
+          </div>
+        </Enlace>
+        <div className={`px-5 pt-1.5 pb-4 ${ancho ? 'lg:px-7 lg:pt-6' : ''}`}>
+          <p className={`text-sm text-slate-500 mb-3 ${ancho ? 'lg:hidden' : ''}`}>{m.texto}</p>
+          {bloqueado ? <Etiqueta>Solo administradores</Etiqueta>
+            : m.pronto ? <Etiqueta tono="ambar">En construcción</Etiqueta>
+            : cifra || <div className="h-9 w-40 rounded-lg bg-slate-100 animate-pulse" />}
+        </div>
+        <nav aria-label={`Pantallas de ${m.titulo}`} className={`mt-auto border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 flex flex-wrap gap-1 ${ancho ? 'lg:px-5' : ''}`}>
+          {bloqueado ? <span className="px-2 h-8 flex items-center text-xs text-slate-400">Pide acceso a un administrador</span>
+            : (pantallas.length ? pantallas : [{ to: m.to, titulo: 'Abrir módulo', icono: m.icono }]).map((p) => (
+              <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
+                <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
+                {p.titulo}
+                {p.contador && pendientes > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes}</span>}
+              </Link>
+            ))}
+        </nav>
       </div>
-      <nav aria-label={`Pantallas de ${m.titulo}`} className="border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 flex flex-wrap content-start gap-1">
-        {bloqueado ? <span className="px-2 h-8 flex items-center text-xs text-slate-400">Pide acceso a un administrador</span>
-          : (pantallas.length ? pantallas : [{ to: m.to, titulo: 'Abrir módulo', icono: m.icono }]).map((p) => (
-            <Link key={p.to} to={p.to} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
-              <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
-              {p.titulo}
-              {p.contador && pendientes > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes}</span>}
-            </Link>
-          ))}
-      </nav>
     </section>
   )
 }
