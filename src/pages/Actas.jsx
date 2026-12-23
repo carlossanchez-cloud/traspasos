@@ -249,7 +249,7 @@ export default function Actas() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-4xl mx-auto">
       <Encabezado icono="actas" titulo="Actas del vehículo" descripcion="Entregado al cliente y recibido por Rentandes.">
         {puedeEditar && (
           <button onClick={() => openCreate()} className="btn-primario">

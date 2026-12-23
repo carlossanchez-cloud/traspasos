@@ -50,7 +50,7 @@ export default function Solicitudes() {
   const dias = diasRequeridos(form.fecha_inicio, form.fecha_fin)
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       <Encabezado icono="solicitar" titulo="Solicitar vehículo sustituto" descripcion="El administrador asigna un vehículo disponible según ciudad y tipo." />
 
       {!puedeEditar && (

@@ -87,7 +87,7 @@ export default function MenuPrincipal() {
 
   return (
     <Marco className="px-4 py-6 sm:px-8 lg:py-8" pendientes={pendientes}>
-        <div className="max-w-6xl">
+        <div className="max-w-6xl mx-auto">
           <header className="mb-6">
             <h1 className="text-3xl font-extrabold text-petroleo-800 text-balance">Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''}</h1>
             <p className="text-slate-500 mt-1 first-letter:uppercase">{hoy}</p>

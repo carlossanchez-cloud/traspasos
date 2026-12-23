@@ -51,7 +51,7 @@ export default function Informes() {
   }
 
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-5xl mx-auto">
       <Encabezado icono="informes" titulo="Informes e historial" descripcion="Préstamos, devoluciones y paso por taller.">
         <button onClick={exportCSV} className="btn-secundario">
           <DownloadSimple weight="bold" className="w-4 h-4" aria-hidden="true" /> Exportar CSV

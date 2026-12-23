@@ -5,7 +5,7 @@ import Spinner from '../../components/Spinner'
 // Piezas compartidas por Inicio, Tecnico y Comercial del modulo Inventario.
 
 export function InventarioLayout({ children }) {
-  return <Marco className="px-4 py-6 md:px-8"><div className="max-w-6xl">{children}</div></Marco>
+  return <Marco className="px-4 py-6 md:px-8"><div className="max-w-6xl mx-auto">{children}</div></Marco>
 }
 
 // Carga / error / falta el paso SQL 23.

@@ -133,7 +133,7 @@ export default function Asignaciones() {
     return (
       <button onClick={() => setFiltro(key)} aria-pressed={activo}
         className={`inline-flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-9 px-2 py-1.5 sm:px-3.5 rounded-lg text-[13px] leading-tight font-bold text-center whitespace-nowrap transition-colors ${activo ? 'bg-petroleo-800 text-white shadow-sm' : 'text-slate-600 hover:text-petroleo-800 hover:bg-petroleo-50'}`}>
-        {label}
+        <span>{label}</span>
         <span className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] grid place-items-center tabular-nums ${activo ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'}`}>{n}</span>
       </button>
     )
@@ -155,7 +155,7 @@ export default function Asignaciones() {
   const vacio = (texto) => <p className="panel px-5 py-10 text-center text-sm text-slate-500">{texto}</p>
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-4xl mx-auto">
       <Encabezado icono="asignaciones" titulo="Asignaciones" descripcion="Solicitudes de vehículo sustituto: las que esperan vehículo y las ya asignadas." />
 
       <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 mb-4 rounded-xl bg-white border border-petroleo-100/70 shadow-panel" role="group" aria-label="Filtrar solicitudes">

@@ -6,7 +6,7 @@ import Marco from '../../components/Marco'
 // inicio con una tarjeta por submodulo y la pagina de cada submodulo mientras esta en construccion.
 // `modulo` = { base, titulo, intro, submodulos: [{ to, icon, titulo, corto, texto }] } (ver src/lib/modulos.js).
 function ModuloLayout({ children }) {
-  return <Marco className="px-4 py-6 md:px-8"><div className="max-w-6xl">{children}</div></Marco>
+  return <Marco className="px-4 py-6 md:px-8"><div className="max-w-6xl mx-auto">{children}</div></Marco>
 }
 
 export default function ModuloInicio({ modulo }) {

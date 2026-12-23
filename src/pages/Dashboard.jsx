@@ -174,7 +174,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-6xl">
+    <div className="max-w-6xl mx-auto">
       <Encabezado icono="flota" titulo="Flota Sustitutos Renting" descripcion="Gestión administrativa y asignación de vehículos.">
         {isAdmin && (
           <button onClick={openAdd} className="btn-primario">

@@ -79,7 +79,7 @@ export default function Gastos() {
   const flecha = (col) => (orden.col === col ? (orden.desc ? ' ↓' : ' ↑') : '')
 
   return (
-    <div className="max-w-7xl">
+    <div className="max-w-7xl mx-auto">
       <Encabezado icono="gastos" titulo="Gastos de la flota" descripcion={`Gasto mensual por vehículo, en pesos. Fuente: ${GASTOS_FUENTE}.`}>
         <div className="panel flex divide-x divide-slate-100">
           <Resumen label="Total mes" valor={`$ ${pesos(sumaMes)}`} fuerte />

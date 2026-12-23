@@ -51,7 +51,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl mx-auto">
       <Encabezado icono="admin" titulo="Administrador" descripcion="Configuración general de la plataforma." />
 
       <section className="panel p-6 mb-5">

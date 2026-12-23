@@ -61,7 +61,7 @@ export default function Ficha() {
   const vencido = diasRestantes < 0
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl mx-auto">
       <div className="flex items-center justify-between gap-3 mb-5">
         <Link to="/sustitutos" className="inline-flex items-center gap-1.5 h-9 -ml-2 px-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-petroleo-800 hover:bg-white/70 transition-colors">
           <ArrowLeft weight="bold" className="w-4 h-4" aria-hidden="true" /> Volver a la flota
