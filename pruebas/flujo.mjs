@@ -315,7 +315,47 @@ await paso('Ficha: ofrece actualizar el estado actual con un acta más reciente'
 for (const [ruta, texto] of [['/mapa', /Mapa|Bogotá/], ['/informes', /Informe|Histor/], ['/gastos', /Gastos/], ['/admin', /Ciudades/]]) {
   await paso(`${ruta}: carga sin errores`, async () => { await ir(ruta); await p.getByText(texto).first().waitFor() })
 }
+await paso('Mapa: punto de partida (pueblo del cliente) + ciudad principal → Ir da distancia y tiempo', async () => {
+  const resp = (r, datos) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(datos), headers: { 'access-control-allow-origin': '*' } })
+  await p.route('https://nominatim.openstreetmap.org/**', (r) => {
+    const q = new URL(r.request().url()).searchParams.get('q')
+    return resp(r, /granada/i.test(q)
+      ? [{ lat: '3.546', lon: '-73.706', address: { town: 'Granada', state: 'Meta' } }, { lat: '3.547', lon: '-73.707', address: { town: 'Granada', state: 'Meta' } }, { lat: '6.143', lon: '-75.185', address: { town: 'Granada', state: 'Antioquia' } }]
+      : /villavicencio/i.test(q) ? [{ lat: '4.142', lon: '-73.6266', address: { city: 'Villavicencio', state: 'Meta' } }] : [])
+  })
+  // Primero sin servicio de rutas: debe estimar.
+  await p.route('https://routing.openstreetmap.de/**', (r) => r.abort())
+  await p.route('https://router.project-osrm.org/**', (r) => r.abort())
+  await ir('/mapa')
+  await p.getByPlaceholder(/Ciudad o pueblo del cliente/).fill('Granada')
+  await p.getByRole('button', { name: 'Buscar lugar' }).click()
+  await p.getByText(/Hay varios lugares/).waitFor()
+  ok(await p.getByRole('button', { name: /^Granada · Meta$/ }).count() === 1, 'Granada (Meta) repetida')
+  await p.getByRole('button', { name: /^Granada · Antioquia$/ }).waitFor()
+  await p.getByRole('button', { name: /^Granada · Meta$/ }).click()
+  await p.getByText('Granada, Meta').waitFor()
+  await p.getByRole('button', { name: /^Ir$/ }).click()
+  await p.getByText(/Estimado: no se pudo consultar la ruta exacta/).waitFor()
+  // Con servicio de rutas.
+  await p.unroute('https://routing.openstreetmap.de/**')
+  await p.route('https://routing.openstreetmap.de/**', (r) => resp(r, { code: 'Ok', routes: [{ distance: 118500, duration: 9000, geometry: { coordinates: [[-73.6266, 4.142], [-73.9, 4.4], [-74.0817, 4.6097]] } }] }))
+  await p.getByRole('button', { name: 'Cambiar' }).click()
+  await p.getByPlaceholder(/Ciudad o pueblo del cliente/).fill('Villavicencio')
+  await p.getByPlaceholder(/Ciudad o pueblo del cliente/).press('Enter')
+  await p.getByText('Villavicencio, Meta').waitFor()
+  const sel = p.getByLabel(/Ciudad principal/)
+  ok((await sel.locator('option').first().textContent()).startsWith('Bogotá'), 'Bogotá no sale primero (la más cercana)')
+  await sel.selectOption('Bogotá')
+  await p.getByRole('button', { name: /^Ir$/ }).click()
+  await p.getByText('2 h 30 min').waitFor()
+  await p.getByText(/119 km por carretera/).waitFor()
+  ok(await p.locator('path.leaflet-interactive').count() > 0, 'no se dibujó la ruta')
+  const href = await p.getByRole('link', { name: /Google Maps/ }).getAttribute('href')
+  ok(href.includes('origin=4.142,-73.6266') && href.includes('destination=4.6097,-74.0817'), 'link de Google Maps mal: ' + href)
+  for (const h of ['nominatim.openstreetmap.org', 'routing.openstreetmap.de', 'router.project-osrm.org']) await p.unroute(`https://${h}/**`)
+})
 await paso('Admin: agregar ciudad', async () => {
+  await ir('/admin')
   await p.getByPlaceholder(/nueva ciudad/).fill('Manizales')
   await p.getByRole('button', { name: /Agregar/ }).click()
   await p.waitForTimeout(500)

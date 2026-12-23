@@ -29,7 +29,9 @@ import Spinner from './components/Spinner'
 
 // Pantallas de Sustitutos y Administrador: el mismo menú lateral de toda la app.
 function Shell({ children }) {
-  return <Marco>{children}</Marco>
+  // El mapa va de borde a borde de la pantalla; las demás pantallas llevan su margen normal.
+  const { pathname } = useLocation()
+  return <Marco className={pathname === '/mapa' ? 'p-0' : undefined}>{children}</Marco>
 }
 
 function Gate({ children }) {
