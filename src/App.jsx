@@ -17,8 +17,9 @@ import Ficha from './pages/Ficha'
 import ActaPublica from './pages/ActaPublica'
 import NotFound from './pages/NotFound'
 import MenuPrincipal from './pages/MenuPrincipal'
-import ModuloProximo from './pages/ModuloProximo'
-import { TEXTO_RECOBROS } from './lib/recobros'
+import RecobrosInicio from './pages/recobros/Inicio'
+import RecobroTipo from './pages/recobros/Tipo'
+import { TIPOS_RECOBRO } from './lib/recobros'
 import ModuloInicio, { SubmoduloEnConstruccion } from './pages/modulos/ModuloSubmodulos'
 import { MODULO_FLOTA } from './lib/gestionFlota'
 import { MODULO_OPERACIONES } from './lib/operaciones'
@@ -84,7 +85,8 @@ export default function App() {
                 <Route path="/inventario" element={<InventarioInicio />} />
                 <Route path="/inventario/tecnico" element={<InventarioTecnico />} />
                 <Route path="/inventario/comercial" element={<InventarioComercial />} />
-                <Route path="/recobros" element={<ModuloProximo titulo="Recobros" texto={TEXTO_RECOBROS} />} />
+                <Route path="/recobros" element={<RecobrosInicio />} />
+                {TIPOS_RECOBRO.map(({ to }) => <Route key={to} path={to} element={<RecobroTipo ruta={to} />} />)}
                 <Route path={MODULO_FLOTA.base} element={<RequireAdmin><ModuloInicio modulo={MODULO_FLOTA} /></RequireAdmin>} />
                 {MODULO_FLOTA.submodulos.map(({ to: ruta }) => (
                   <Route key={ruta} path={ruta} element={<RequireAdmin><SubmoduloEnConstruccion modulo={MODULO_FLOTA} ruta={ruta} /></RequireAdmin>} />

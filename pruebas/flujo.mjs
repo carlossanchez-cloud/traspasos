@@ -386,6 +386,19 @@ await paso('Admin: completar procesos pendientes deja la flota sin nada a medias
   await p.getByRole('button', { name: /Revisar qué falta/ }).click()
   await p.getByText(/No hay procesos pendientes/).waitFor()
 })
+await paso('Recobros: inicio con los 4 tipos y cada uno abre su página', async () => {
+  await ir('/recobros')
+  const tipos = ['Recobro por kilometraje en exceso', 'Recobro por finalización de contrato',
+    'Recobro por mantenimientos correctivos no incluidos', 'Recobro por servicios adicionales']
+  for (const t of tipos) ok(await p.getByRole('heading', { name: t }).isVisible(), `no se ve ${t}`)
+  await p.getByRole('link', { name: /Recobro por finalización de contrato/ }).click()
+  await p.getByRole('heading', { level: 1, name: 'Recobro por finalización de contrato' }).waitFor()
+  // Menú lateral del módulo: Inicio y los 4 tipos
+  await p.getByRole('link', { name: /^Servicios adicionales/ }).first().click()
+  await p.getByRole('heading', { level: 1, name: 'Recobro por servicios adicionales' }).waitFor()
+  await p.getByRole('link', { name: /^Inicio/ }).first().click()
+  await p.getByRole('heading', { level: 1, name: 'Recobros' }).waitFor()
+})
 await paso('Menú lateral: todos los enlaces abren', async () => {
   // Las pantallas de Sustitutos salen en el menú lateral cuando se está dentro del módulo.
   await ir('/sustitutos')

@@ -1,6 +1,7 @@
 // Módulos de la app y sus pantallas, en un solo lugar: los usan el menú lateral (components/Marco.jsx) y las
 // tarjetas del menú principal. `icono` = nombre en components/Icono.jsx. `corto` = nombre en las tarjetas.
 // `inicio` = el módulo tiene una página de inicio propia (se muestra como "Inicio" en el menú lateral).
+import { TIPOS_RECOBRO } from './recobros.js'
 
 export const MODULOS = [
   {
@@ -40,7 +41,11 @@ export const MODULOS = [
     pronto: true, inicio: true,
     pantallas: [{ to: '/operaciones/inspecciones-activos-nuevos', titulo: 'Inspecciones activos nuevos', icono: 'inspecciones' }],
   },
-  { id: 'recobros', to: '/recobros', titulo: 'Recobros', icono: 'recobros', texto: 'Informes de recobro a clientes', pronto: true, pantallas: [] },
+  {
+    id: 'recobros', to: '/recobros', titulo: 'Recobros', icono: 'recobros', texto: 'Informes de recobro a clientes',
+    pronto: true, inicio: true,
+    pantallas: TIPOS_RECOBRO.map(({ to, titulo, corto, icono }) => ({ to, titulo, corto, icono })),
+  },
 ]
 
 export const ADMIN = { id: 'admin', to: '/admin', titulo: 'Administrador', icono: 'admin', texto: 'Ciudades, usuarios y roles', pantallas: [] }

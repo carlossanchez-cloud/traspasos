@@ -1,6 +1,6 @@
 import {
-  CarProfile, ChartBar, ClipboardText, FolderOpen, Gauge, Handshake, Invoice, Key, ListChecks, MapTrifold, PresentationChart,
-  Receipt, ShieldCheck, Signature, SquaresFour, SteeringWheel, Tag, TrendUp, Warehouse, Wrench,
+  CalendarCheck, CarProfile, ChartBar, ClipboardText, FolderOpen, Gauge, Handshake, Invoice, Key, ListChecks, ListPlus, MapTrifold,
+  PresentationChart, Receipt, ShieldCheck, Signature, SquaresFour, SteeringWheel, Tag, Toolbox, TrendUp, Warehouse, Wrench,
 } from '@phosphor-icons/react'
 
 // Íconos del menú principal (Phosphor, estilo duotono). El relleno toma el color de --duo (ver .duo en index.css);
@@ -10,6 +10,7 @@ const ICONOS = {
   gastos: Receipt, inventario: Warehouse, resumen: SquaresFour, tecnico: Wrench, comercial: Handshake, 'gestion-flota': SteeringWheel,
   mantenimiento: Wrench, kilometraje: Gauge, repuestos: Tag, documental: FolderOpen, rentabilidad: TrendUp, kpis: ChartBar,
   operaciones: ListChecks, inspecciones: ClipboardText, recobros: Invoice, admin: ShieldCheck,
+  'fin-contrato': CalendarCheck, correctivos: Toolbox, 'servicios-adicionales': ListPlus,
 }
 
 export function Icono({ nombre, className = '', peso = 'duotone' }) {
