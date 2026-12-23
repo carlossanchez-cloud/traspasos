@@ -150,6 +150,16 @@ await paso('Asignaciones: sin carros en la ciudad → arrendamiento tercerizado'
   await toast(/tercerizado/)
   ok(db.solicitudes.find((s) => s.cliente_empresa === 'Colgate').tercerizado, 'no quedó tercerizada')
 })
+await paso('Asignaciones: sin carros en la ciudad → lista de disponibles en otras ciudades', async () => {
+  await p.locator('div.p-4.flex').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('button', { name: /Asignar un vehículo disponible de otra ciudad \(1\)/ }).click()
+  await p.getByText('Disponibles en otras ciudades').waitFor()
+  await p.locator('label').filter({ hasText: 'LHV966' }).filter({ hasText: 'Bogotá' }).click()
+  await p.getByText(/Hay que llevar LHV966 de Bogotá a Cali/).waitFor()
+  await p.locator('div.rounded-xl').filter({ hasText: 'Disponibles en otras ciudades' }).last().getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await p.getByText('Disponibles en otras ciudades').waitFor({ state: 'detached' })
+  await p.keyboard.press('Escape')
+})
 await paso('Asignaciones: cancelar una solicitud con motivo', async () => {
   await p.locator('div.p-4.flex').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
   await p.getByRole('button', { name: 'Cancelar solicitud', exact: true }).click()

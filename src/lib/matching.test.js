@@ -47,4 +47,18 @@ test('flotaParaSolicitud: separa disponibles del tipo, de otro tipo y los ocupad
   assert.deepEqual(f.otroTipo.map((v) => v.placa), ['A'])
   assert.deepEqual(f.ocupados, { Asignado: 1, Taller: 1 })
   assert.equal(f.total, 4)
+  assert.deepEqual(f.otraCiudad.map((v) => v.placa), ['E'])
+})
+
+test('flotaParaSolicitud: disponibles de otras ciudades, primero los del tipo pedido y luego por ciudad', () => {
+  const vehicles = [
+    { placa: 'M1', ciudad: 'Medellín', tipo_vehiculo: 'Camioneta', estado: 'Disponible' },
+    { placa: 'C1', ciudad: 'Cali', tipo_vehiculo: 'Camioneta', estado: 'Disponible' },
+    { placa: 'B1', ciudad: 'Barranquilla', tipo_vehiculo: 'Automovil', estado: 'Disponible' },
+    { placa: 'B2', ciudad: 'Barranquilla', tipo_vehiculo: 'Automóvil', estado: 'Taller' },
+    { placa: 'P1', ciudad: 'Pereira', tipo_vehiculo: 'Automóvil', estado: 'Disponible' },
+  ]
+  const f = flotaParaSolicitud(vehicles, { ciudad: 'Pereira', tipo_vehiculo: 'Automóvil' })
+  assert.deepEqual(f.otraCiudad.map((v) => v.placa), ['B1', 'C1', 'M1'])
+  assert.deepEqual(f.exactos.map((v) => v.placa), ['P1'])
 })

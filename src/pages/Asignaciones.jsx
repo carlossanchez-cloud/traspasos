@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { formatDate, formatKM, diasRequeridos, isExpired } from '../lib/format'
-import { datosVehiculoAsignado, resumenAsignacion, costoTercerizado, asignadoA } from '../lib/asignaciones'
+import { datosVehiculoAsignado, resumenAsignacion, costoTercerizado, asignadoA, trasladoDesde } from '../lib/asignaciones'
 import { formatCOP } from '../lib/inventario'
 import { waTextUrl, gmailTextUrl } from '../lib/shareLink'
 import { useToast } from '../lib/useToast'
 import { avisarSolicitudes } from '../lib/usePendientes'
-import { flotaParaSolicitud } from '../lib/matching'
+import { flotaParaSolicitud, sameText, normal } from '../lib/matching'
 import Modal from '../components/Modal'
 import Row from '../components/Row'
 import Toast from '../components/Toast'
@@ -22,7 +22,7 @@ export default function Asignaciones() {
   const [solicitudes, setSolicitudes] = useState([])
   const [loadingSolicitudes, setLoadingSolicitudes] = useState(true)
   const [resolving, setResolving] = useState(null)
-  const [flota, setFlota] = useState({ exactos: [], otroTipo: [], ocupados: {}, total: 0 })
+  const [flota, setFlota] = useState({ exactos: [], otroTipo: [], ocupados: {}, total: 0, otraCiudad: [] })
   const candidatos = flota.exactos
   const [placaElegida, setPlacaElegida] = useState('')
   const [filtro, setFiltro] = useState('pendientes') // pendientes | completadas | canceladas
@@ -30,6 +30,7 @@ export default function Asignaciones() {
   const [vehiculoActual, setVehiculoActual] = useState(null)
   const [cargandoCandidatos, setCargandoCandidatos] = useState(false)
   const [tercero, setTercero] = useState(null) // { proveedor, tarifa } mientras se llena el arrendamiento tercerizado
+  const [verOtraCiudad, setVerOtraCiudad] = useState(false) // lista de disponibles en otras ciudades abierta
   const [enviando, setEnviando] = useState(false)
 
   const loadSolicitudes = async () => {
@@ -43,9 +44,10 @@ export default function Asignaciones() {
   const abrirResolucion = async (s) => {
     setResolving(s)
     setPlacaElegida('')
-    setFlota({ exactos: [], otroTipo: [], ocupados: {}, total: 0 })
+    setFlota({ exactos: [], otroTipo: [], ocupados: {}, total: 0, otraCiudad: [] })
     setVehiculoActual(null)
     setTercero(null)
+    setVerOtraCiudad(false)
     setCancelando(null)
     if (s.estado !== 'Pendiente') {
       // Completada: solo se consulta. Si no tiene la copia del vehiculo al asignar (paso SQL 27), se traen
@@ -68,11 +70,13 @@ export default function Asignaciones() {
     if (!placaElegida) return
     // RPC atomica (supabase/steps/10_resolve_solicitud_rpc.sql): asigna el vehiculo y cierra
     // la solicitud en una sola transaccion, no en 2 updates separados desde el cliente.
+    // La RPC no exige que el vehiculo este en la ciudad de la solicitud: se puede traer uno de otra ciudad.
+    const desde = flota.otraCiudad.find((v) => v.placa === placaElegida)?.ciudad
     const { error } = await supabase.rpc('resolve_solicitud', {
       p_solicitud_id: resolving.id, p_placa: placaElegida,
     })
     if (error) notify('Error asignando: ' + error.message, 'error')
-    else notify(`${placaElegida} asignado a ${resolving.cliente_empresa}. Su acta de entrega quedó lista para llenar en Actas.`, 'success')
+    else notify(`${placaElegida} asignado a ${resolving.cliente_empresa}.${desde ? ` Hay que llevarlo de ${desde} a ${resolving.ciudad}.` : ''} Su acta de entrega quedó lista para llenar en Actas.`, 'success')
     setResolving(null)
     loadSolicitudes()
     avisarSolicitudes()
@@ -246,7 +250,7 @@ export default function Asignaciones() {
                   <div className="flex flex-col gap-2">
                     {flota.otroTipo.map((v) => (
                       <label key={v.id} className={`flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer ${placaElegida === v.placa ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>
-                        <input type="radio" name="placa" checked={placaElegida === v.placa} onChange={() => { setPlacaElegida(v.placa); setTercero(null) }} />
+                        <input type="radio" name="placa" checked={placaElegida === v.placa} onChange={() => { setPlacaElegida(v.placa); setTercero(null); setVerOtraCiudad(false) }} />
                         <span className="font-mono font-bold text-sm">{v.placa}</span>
                         <span className="text-xs text-slate-500">{v.modelo}</span>
                         <span className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">{v.tipo_vehiculo || 'Sin tipo'}</span>
@@ -254,12 +258,15 @@ export default function Asignaciones() {
                     ))}
                   </div>
                   <div className="flex justify-end mt-3">
-                    <button onClick={resolver} disabled={!placaElegida} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50">Confirmar asignación</button>
+                    <button onClick={resolver} disabled={!flota.otroTipo.some((v) => v.placa === placaElegida)} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50">Confirmar asignación</button>
                   </div>
                 </div>
               )}
+              <OtraCiudad solicitud={resolving} lista={flota.otraCiudad} abierta={verOtraCiudad} placa={placaElegida}
+                abrir={() => { setVerOtraCiudad(true); setTercero(null); setCancelando(null); setPlacaElegida('') }}
+                cerrar={() => { setVerOtraCiudad(false); setPlacaElegida('') }} elegir={setPlacaElegida} confirmar={resolver} />
               {!tercero ? (
-                <button onClick={() => { setTercero({ proveedor: '', tarifa: '' }); setPlacaElegida('') }}
+                <button onClick={() => { setTercero({ proveedor: '', tarifa: '' }); setPlacaElegida(''); setVerOtraCiudad(false) }}
                   className="mt-3 w-full text-sm font-bold px-4 py-2.5 rounded-lg border-2 border-dashed border-indigo-300 text-indigo-700 hover:bg-indigo-50">
                   + Arrendamiento tercerizado
                 </button>
@@ -295,21 +302,26 @@ export default function Asignaciones() {
             <div className="flex flex-col gap-2">
               {candidatos.map((v) => (
                 <label key={v.id} className={`flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer ${placaElegida === v.placa ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>
-                  <input type="radio" name="placa" checked={placaElegida === v.placa} onChange={() => setPlacaElegida(v.placa)} />
+                  <input type="radio" name="placa" checked={placaElegida === v.placa} onChange={() => { setPlacaElegida(v.placa); setVerOtraCiudad(false) }} />
                   <span className="font-mono font-bold text-sm">{v.placa}</span>
                   <span className="text-xs text-slate-500">{v.modelo}</span>
                 </label>
               ))}
             </div>
           )}
-          {!cargandoCandidatos && candidatos.length > 0 && <div className="flex justify-end mt-4">
-            <button onClick={resolver} disabled={!placaElegida} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50">Confirmar asignación</button>
-          </div>}
+          {!cargandoCandidatos && candidatos.length > 0 && <>
+            <div className="flex justify-end mt-4">
+              <button onClick={resolver} disabled={!candidatos.some((v) => v.placa === placaElegida)} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50">Confirmar asignación</button>
+            </div>
+            <OtraCiudad solicitud={resolving} lista={flota.otraCiudad} abierta={verOtraCiudad} placa={placaElegida}
+              abrir={() => { setVerOtraCiudad(true); setCancelando(null); setPlacaElegida('') }}
+              cerrar={() => { setVerOtraCiudad(false); setPlacaElegida('') }} elegir={setPlacaElegida} confirmar={resolver} />
+          </>}
 
           {/* Cancelar: el cliente ya no necesita el sustituto. */}
           <div className="mt-6 pt-4 border-t border-slate-100">
             {!cancelando ? (
-              <button onClick={() => { setCancelando({ motivo: '', enviando: false }); setTercero(null) }}
+              <button onClick={() => { setCancelando({ motivo: '', enviando: false }); setTercero(null); setVerOtraCiudad(false); setPlacaElegida('') }}
                 className="text-xs font-bold text-red-700 hover:underline">
                 Cancelar solicitud
               </button>
@@ -381,7 +393,8 @@ function VehiculoAsignado({ solicitud, v, notify }) {
           <>
             <Row label="Vehículo" value={v.modelo || '—'} />
             <Row label="Tipo" value={v.tipo_vehiculo || '—'} />
-            <Row label="Ciudad" value={v.ciudad || '—'} />
+            <Row label={trasladoDesde(solicitud, v) ? 'Ciudad de origen' : 'Ciudad'} value={v.ciudad || '—'} />
+            {trasladoDesde(solicitud, v) && <Row label="Traslado" value={`Llevarlo de ${trasladoDesde(solicitud, v)} a ${solicitud.ciudad}`} />}
             <Row label="Kilometraje" value={formatKM(v.km_actual)} />
             <Row label="Combustible" value={v.nivel_combustible || '—'} />
             <Row label="SOAT vence" value={vence(v.soat)} />
@@ -416,6 +429,60 @@ function VehiculoAsignado({ solicitud, v, notify }) {
           <div ref={docRef}><AsignacionDocumento solicitud={solicitud} v={v} /></div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Vehiculos disponibles en otras ciudades, para cuando no conviene tercerizar y se lleva uno rodando hasta la
+// ciudad de la solicitud. Primero los del tipo pedido; con muchos, se pueden buscar por placa, modelo o ciudad.
+function OtraCiudad({ solicitud, lista, abierta, placa, abrir, cerrar, elegir, confirmar }) {
+  const [buscar, setBuscar] = useState('')
+  if (!abierta) {
+    return (
+      <button onClick={abrir} disabled={!lista.length}
+        className="mt-3 w-full text-sm font-bold px-4 py-2.5 rounded-lg border-2 border-dashed border-emerald-300 text-emerald-800 hover:bg-emerald-50 disabled:opacity-60 disabled:hover:bg-transparent">
+        {lista.length ? `+ Asignar un vehículo disponible de otra ciudad (${lista.length})` : 'No hay vehículos disponibles en otras ciudades'}
+      </button>
+    )
+  }
+  const q = normal(buscar)
+  const visibles = q ? lista.filter((v) => [v.placa, v.modelo, v.ciudad, v.tipo_vehiculo].some((t) => normal(t).includes(q))) : lista
+  const elegido = lista.find((v) => v.placa === placa)
+  return (
+    <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+      <p className="text-xs font-bold text-emerald-900 uppercase">Disponibles en otras ciudades</p>
+      <p className="text-xs text-emerald-900/80 mt-0.5 mb-3">Para llevarlo hasta {solicitud.ciudad}. Primero los de tipo {solicitud.tipo_vehiculo}.</p>
+      {lista.length > 6 && (
+        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por placa, modelo o ciudad" aria-label="Buscar vehículo"
+          className={`${inputCls} mt-0 mb-2`} />
+      )}
+      <div className="flex flex-col gap-2 max-h-72 overflow-y-auto">
+        {visibles.map((v) => (
+          <label key={v.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 p-2.5 border rounded-lg cursor-pointer bg-white ${placa === v.placa ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-slate-200'}`}>
+            <input type="radio" name="placa" checked={placa === v.placa} onChange={() => elegir(v.placa)} />
+            <span className="font-mono font-bold text-sm">{v.placa}</span>
+            <span className="text-xs text-slate-500">{v.modelo}</span>
+            <span className="ml-auto flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                <Icon name="MapPin" className="w-3 h-3" />{v.ciudad || 'Sin ciudad'}
+              </span>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${sameText(v.tipo_vehiculo, solicitud.tipo_vehiculo) ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                {v.tipo_vehiculo || 'Sin tipo'}
+              </span>
+            </span>
+          </label>
+        ))}
+        {!visibles.length && <p className="text-sm text-slate-500 py-2">Ningún vehículo coincide con la búsqueda.</p>}
+      </div>
+      {elegido && (
+        <p className="text-xs text-emerald-900 mt-3">
+          Hay que llevar <strong className="font-mono">{elegido.placa}</strong> de <strong>{elegido.ciudad}</strong> a <strong>{solicitud.ciudad}</strong>. Tenlo en cuenta en la fecha de entrega ({formatDate(solicitud.fecha_inicio)}).
+        </p>
+      )}
+      <div className="flex justify-end gap-2 mt-3">
+        <button onClick={cerrar} className="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700">Cerrar</button>
+        <button onClick={confirmar} disabled={!elegido} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50">Confirmar asignación</button>
+      </div>
     </div>
   )
 }
