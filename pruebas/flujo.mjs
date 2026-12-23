@@ -321,6 +321,31 @@ await paso('Admin: agregar ciudad', async () => {
   await p.waitForTimeout(500)
   ok(db.ciudades.some((c) => c.nombre === 'Manizales'), 'no se agregó')
 })
+await paso('Admin: completar procesos pendientes deja la flota sin nada a medias', async () => {
+  // A medias: uno en proceso de entrega sin acta y otro en proceso de recepción (sin la base, como en Supabase).
+  Object.assign(veh('LQT235'), { estado: 'En proceso de entrega', cliente: 'Prueba automática' })
+  const otro = db.vehicles.find((v) => v.estado === 'Disponible')
+  otro.estado = 'En proceso de recepción'
+  db.actas.push({ id: 'suelta-1', tipo: 'Entrega', placa: otro.placa, cliente: 'Suelta', checklist: {}, bloqueada: false, created_at: new Date().toISOString(), consecutivo: ++db.consecutivo })
+  await ir('/admin')
+  await p.getByRole('button', { name: /Revisar qué falta/ }).click()
+  await p.getByText(/en proceso de entrega → quedan Asignados/).waitFor()
+  await p.getByRole('button', { name: /Completar todo/ }).click()
+  await p.getByText('Resultado').waitFor({ timeout: 20000 })
+  const enProceso = db.vehicles.filter((v) => v.estado.startsWith('En proceso')).map((v) => v.placa)
+  ok(!enProceso.length, 'quedaron en proceso: ' + enProceso)
+  ok(!db.actas.some((a) => !a.bloqueada && !a.eliminada_en), 'quedó un acta sin firma')
+  ok(veh('LQT235').estado === 'Asignado', 'LQT235 no quedó Asignado')
+  ok(otro.estado === 'Disponible', `${otro.placa} no quedó Disponible`)
+  const firmada = db.actas.find((a) => a.placa === 'LQT235' && a.tipo === 'Entrega')
+  ok(firmada?.firma_cliente_url?.startsWith(`publicas/${firmada.id}/`) && /automática/.test(firmada.nombre_cliente), 'la entrega automática no quedó firmada')
+  // Cada asignado tiene su entrega abierta (para hacerle el recibido) y los demás ninguna.
+  const abierta = (placa) => db.actas.some((e) => e.tipo === 'Entrega' && e.placa === placa && !e.eliminada_en && !db.actas.some((x) => x.acta_entrega_id === e.id && !x.eliminada_en))
+  const mal = db.vehicles.filter((v) => (v.estado === 'Asignado') !== abierta(v.placa)).map((v) => v.placa)
+  ok(!mal.length, 'actas sin cuadrar: ' + mal + ' ' + JSON.stringify(mal.map((x) => [veh(x).estado, db.actas.filter((a) => a.placa === x).map((a) => [a.tipo, a.bloqueada, !!a.eliminada_en, a.id.slice(0, 6), (a.acta_entrega_id || '').slice(0, 6)])])))
+  await p.getByRole('button', { name: /Revisar qué falta/ }).click()
+  await p.getByText(/No hay procesos pendientes/).waitFor()
+})
 await paso('Menú lateral: todos los enlaces abren', async () => {
   // Las pantallas de Sustitutos salen en el menú lateral cuando se está dentro del módulo.
   await ir('/sustitutos')

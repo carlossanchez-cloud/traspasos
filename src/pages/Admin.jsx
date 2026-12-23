@@ -6,6 +6,7 @@ import { ROLES, rolLabel } from '../lib/roles'
 import { useToast } from '../lib/useToast'
 import Toast from '../components/Toast'
 import Spinner from '../components/Spinner'
+import CompletarProcesos from '../components/CompletarProcesos'
 
 export default function Admin() {
   const { profile } = useAuth()
@@ -95,6 +96,8 @@ export default function Admin() {
           </div>
         )}
       </div>
+
+      <CompletarProcesos notify={notify} />
 
       <Toast {...toast} onClose={clear} />
     </div>

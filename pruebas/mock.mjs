@@ -79,6 +79,14 @@ function rpc(db, name, a) {
       Object.assign(v, { estado: a.p_destino, fecha_estado: hoy(), cliente: null, admin_flota: null, fecha_inicio: null, fecha_fin: null, placa_sustituida: null })
       return { status: 200, body: null }
     }
+    case 'submit_acta_publica': {
+      const x = db.actas.find((y) => y.id === a.p_token)
+      if (!a.p_nombre_cliente?.trim()) return err(400, 'El nombre del cliente es obligatorio')
+      if (!a.p_firma_url?.startsWith(`publicas/${a.p_token}/`)) return err(400, 'Firma invalida para esta acta')
+      if (!x || x.bloqueada || x.eliminada_en) return err(400, 'Acta no existe o ya fue firmada por el cliente')
+      firmar(db, x, { nombre_cliente: a.p_nombre_cliente, firma_cliente_url: a.p_firma_url, fotos_urls_cliente: a.p_fotos_urls_cliente || [] })
+      return { status: 200, body: null }
+    }
     case 'set_user_role': {
       const p = db.profiles.find((x) => x.id === a.target_id); if (p) p.role = a.target_role
       return { status: 200, body: null }
@@ -100,7 +108,10 @@ function antesDeInsertarActa(db, row) {
 // Firma del cliente desde el enlace (submit_acta_publica + trigger del paso 29).
 export function firmaCliente(db, actaId) {
   const a = db.actas.find((x) => x.id === actaId)
-  Object.assign(a, { bloqueada: true, nombre_cliente: 'Cliente Prueba', firma_cliente_url: `publicas/${a.id}/firma.png`, fotos_urls_cliente: [] })
+  firmar(db, a, { nombre_cliente: 'Cliente Prueba', firma_cliente_url: `publicas/${a.id}/firma.png`, fotos_urls_cliente: [] })
+}
+function firmar(db, a, datos) {
+  Object.assign(a, { bloqueada: true, ...datos })
   const v = db.vehicles.find((x) => x.placa === a.placa)
   if (a.tipo === 'Entrega' && v.estado === 'En proceso de entrega') Object.assign(v, { estado: 'Asignado', fecha_estado: hoy() })
   if (a.tipo === 'Recibido' && v.estado === 'Asignado') Object.assign(v, { estado: 'En proceso de recepción', fecha_estado: hoy(), km_actual: Math.max(v.km_actual, a.kilometraje || 0), nivel_combustible: a.nivel_combustible })

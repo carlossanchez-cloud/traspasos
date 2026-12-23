@@ -53,8 +53,8 @@ where v.estado in ('En proceso de entrega', 'Asignado')
   and not exists (select 1 from actas r where r.tipo = 'Recibido' and r.placa = v.placa and not r.bloqueada and r.eliminada_en is null)
 order by v.placa;
 
--- 2. Vehículos Disponibles o en Taller con una entrega abierta: se cierra con un acta de recibido automática (se
---    firma en el paso 3; como el vehículo no está Asignado, no le cambia el estado).
+-- 2. Vehículos Disponibles, en Taller o ya devueltos con una entrega abierta: se cierra con un acta de recibido
+--    automática (se firma en el paso 3; como el vehículo no está Asignado, no le cambia el estado).
 insert into actas (tipo, placa, fecha, cliente, conductor, kilometraje, nivel_combustible, checklist, observaciones,
                    fotos_urls, creada_por, acta_entrega_id)
 select 'Recibido', v.placa, current_date, e.cliente, e.conductor, v.km_actual,
@@ -65,7 +65,7 @@ select 'Recibido', v.placa, current_date, e.cliente, e.conductor, v.km_actual,
 from vehicles v
 join completar_abiertas a on a.placa = v.placa
 join actas e on e.id = a.id
-where v.estado in ('Disponible', 'Taller')
+where v.estado in ('Disponible', 'Taller', 'En proceso de recepción')
 order by v.placa;
 
 -- 3. Firma automática de las actas sin firma: primero las entregas (el vehículo pasa a Asignado) y luego los
