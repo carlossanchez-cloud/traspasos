@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { numActa, agruparActas, entregaAbierta, puedeEliminarActa, actasDeAsignacion } from './ciclosActas.js'
+import { numActa, agruparActas, entregaAbierta, puedeEliminarActa, actasDeAsignacion, actasIncompletas } from './ciclosActas.js'
 
 const acta = (id, tipo, placa, created_at, extra = {}) => ({ id, tipo, placa, created_at, ...extra })
 
@@ -66,4 +66,20 @@ test('actasDeAsignacion: entrega y recibido de la asignacion actual del vehiculo
   // Entrega y recibido hechos.
   const r1 = acta('r1', 'Recibido', 'AAA111', '2026-10-30', { fecha: '2026-10-30', acta_entrega_id: 'e1' })
   assert.deepEqual(actasDeAsignacion(v, [viejaE, viejaR, e1, r1]), { entrega: true, recibido: true })
+})
+
+test('actasIncompletas: entregas por llenar de vehiculos asignados y actas sin firma del cliente', () => {
+  const vehiculos = [
+    { placa: 'AAA111', estado: 'En proceso de entrega', fecha_inicio: '2026-10-20' }, // sin acta: por hacer
+    { placa: 'BBB222', estado: 'En proceso de entrega', fecha_inicio: '2026-10-20' }, // ya tiene su entrega
+    { placa: 'CCC333', estado: 'Disponible' },
+  ]
+  const eB = acta('eB', 'Entrega', 'BBB222', '2026-10-21', { fecha: '2026-10-21' }) // sin firma
+  const eC = acta('eC', 'Entrega', 'CCC333', '2026-09-01', { fecha: '2026-09-01', bloqueada: true })
+  const rC = acta('rC', 'Recibido', 'CCC333', '2026-09-05', { fecha: '2026-09-05', acta_entrega_id: 'eC' }) // sin firma, mas antigua
+  const f = actasIncompletas(vehiculos, [eB, eC, rC])
+  assert.deepEqual(f.porHacer.map((v) => v.placa), ['AAA111'])
+  assert.deepEqual(f.sinFirma.map((a) => a.id), ['rC', 'eB'])
+  assert.equal(f.total, 3)
+  assert.equal(actasIncompletas([], [{ ...eB, bloqueada: true }]).total, 0)
 })

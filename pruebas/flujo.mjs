@@ -139,6 +139,8 @@ await paso('Asignaciones: asignar LQS688 → En proceso de entrega', async () =>
   await p.getByRole('button', { name: 'Confirmar asignación' }).click()
   await toast(/LQS688 asignado/)
   ok(veh('LQS688').estado === 'En proceso de entrega', `estado ${veh('LQS688').estado}`)
+  // De una vez sale el número rojo junto a Actas en el menú: falta llenar el acta de entrega.
+  await p.getByRole('link', { name: /^Actas/ }).first().getByText('1').waitFor()
 })
 await paso('Asignaciones: sin carros en la ciudad → arrendamiento tercerizado', async () => {
   await p.locator('div.p-4.flex').filter({ hasText: /Colgate/ }).getByRole('button', { name: /Ver y asignar/ }).click()
@@ -201,9 +203,9 @@ async function llenarActa(conNovedadPrevia) {
   await p.mouse.move(bx.x + 20, bx.y + 20); await p.mouse.down(); await p.mouse.move(bx.x + 120, bx.y + 60, { steps: 5 }); await p.mouse.up()
 }
 let entrega
-await paso('Actas: el carro asignado aparece en "Actas de entrega por hacer"', async () => {
+await paso('Actas: el carro asignado aparece en "Actas incompletas" → falta llenar el acta de entrega', async () => {
   await ir('/actas')
-  await p.getByText(/Actas de entrega por hacer \(1\)/).waitFor()
+  await p.getByRole('region', { name: 'Actas incompletas' }).getByText(/Falta llenar el acta de entrega \(1\)/).waitFor()
 })
 await paso('Actas: Llenar acta de entrega abre el formulario con placa y cliente', async () => {
   await p.getByRole('button', { name: /Llenar acta de entrega/ }).click()
@@ -220,12 +222,19 @@ await paso('Actas: guardar acta de entrega completa', async () => {
   await toast(/Acta guardada/)
   entrega = db.actas.find((a) => a.placa === 'LQS688' && a.tipo === 'Entrega')
   ok(entrega?.consecutivo, 'no quedó el acta en la base con su número')
+  // Sigue incompleta hasta que firme el cliente: pasa a "Falta la firma del cliente", con Enviar para firma.
+  const r = p.getByRole('region', { name: 'Actas incompletas' })
+  await r.getByText(/Falta la firma del cliente \(1\)/).waitFor()
+  ok(await r.getByRole('button', { name: 'Enviar para firma' }).isVisible(), 'no se puede enviar para firma desde Actas incompletas')
+  await p.getByRole('link', { name: /^Actas/ }).first().getByText('1').waitFor()
 })
 await paso('Actas: firma del cliente (simulada) → vehículo Asignado', async () => {
   firmaCliente(db, entrega.id)
   ok(veh('LQS688').estado === 'Asignado', `estado ${veh('LQS688').estado}`)
   await ir('/sustitutos')
   await tarjeta('LQS688').getByText('ASIGNADO').waitFor()
+  // Con la firma ya no queda nada incompleto: desaparece el número rojo de Actas.
+  await p.waitForFunction(() => !/\d/.test([...document.querySelectorAll('aside a')].find((a) => a.textContent.startsWith('Actas'))?.textContent.replace('Actas', '') ?? '1'))
 })
 await paso('Flota: tarjeta asignada con ✓ acta de entrega y ✕ recibido', async () => {
   const t = tarjeta('LQS688')
@@ -277,7 +286,9 @@ await paso('Actas: acta sin firma → Enviar para firma (WhatsApp/Gmail) y Elimi
   ok(a, 'no se pudo guardar el acta de prueba (¿pide foto de la novedad?)')
   await ir('/actas')
   // De paso: Enviar para firma del cliente de esta acta sin firmar.
-  await p.locator('div.px-4.py-3').filter({ hasText: /Cliente borrar/ }).getByRole('button', { name: /Enviar para firma/ }).click()
+  // Sale en Actas incompletas (falta la firma) y en la lista de abajo; se usa la de la lista.
+  await p.getByRole('region', { name: 'Actas incompletas' }).getByText(/Cliente borrar/).waitFor()
+  await p.locator('div.px-4.py-3').filter({ hasText: /Cliente borrar/ }).getByRole('button', { name: /Enviar para firma/ }).last().click()
   await p.getByRole('link', { name: /WhatsApp/ }).first().waitFor()
   await p.getByRole('link', { name: /Gmail/ }).first().waitFor()
   await p.keyboard.press('Escape'); await p.getByText('Enviar para firma —').waitFor({ state: 'detached' })

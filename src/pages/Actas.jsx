@@ -7,7 +7,8 @@ import { formatDate, formatKM, todayISO } from '../lib/format'
 import { guardarPdf } from '../lib/pdf'
 import { useToast } from '../lib/useToast'
 import { emptyChecklist, conResumen, novedadesConFoto, FOTOS_RECORRIDO } from '../lib/actaChecklist'
-import { numActa, tipoActa, tipoActaFrase, agruparActas, entregaAbierta, puedeEliminarActa, actasDeAsignacion } from '../lib/ciclosActas'
+import { numActa, tipoActa, tipoActaFrase, agruparActas, entregaAbierta, puedeEliminarActa, actasIncompletas } from '../lib/ciclosActas'
+import { avisarPendientes } from '../lib/usePendientes'
 import { publicActaUrl, waShareUrl, gmailShareUrl } from '../lib/shareLink'
 import Modal from '../components/Modal'
 import Toast from '../components/Toast'
@@ -85,8 +86,9 @@ export default function Actas() {
   }
 
   // Al confirmar una asignacion el vehiculo queda En proceso de entrega: su acta de entrega queda lista para
-  // llenar aqui (y desde Flota con ?entrega=PLACA), con placa y cliente ya puestos.
-  const porEntregar = vehiculos.filter((v) => v.estado === 'En proceso de entrega' && !actasDeAsignacion(v, actas).entrega)
+  // llenar aqui (y desde Flota con ?entrega=PLACA), con placa y cliente ya puestos. Junto con las actas sin
+  // firma del cliente son las actas incompletas (el numero rojo de "Actas" en el menu).
+  const incompletas = actasIncompletas(vehiculos, actas)
   const llenarEntrega = (v) => openCreate({ tipo: 'Entrega', placa: v.placa, cliente: v.cliente || '' })
   const placaParam = params.get('entrega')
   useEffect(() => {
@@ -194,6 +196,7 @@ export default function Actas() {
       notify('Acta guardada. Ya puedes enviarla al cliente para su firma.', 'success')
       setCreating(false)
       load()
+      avisarPendientes()
     } catch (err) {
       notify('Error guardando acta: ' + err.message, 'error')
     }
@@ -239,6 +242,7 @@ export default function Actas() {
     setEliminando(null)
     setViewing(null)
     load()
+    avisarPendientes()
   }
 
   return (
@@ -255,31 +259,61 @@ export default function Actas() {
         )}
       </div>
 
-      {!loading && porEntregar.length > 0 && (
-        <div className="mb-6">
-          <p className="text-xs font-bold text-slate-500 uppercase mb-2">Actas de entrega por hacer ({porEntregar.length})</p>
-          <div className="flex flex-col gap-2">
-            {porEntregar.map((v) => (
-              <div key={v.placa} className="bg-white border-2 border-dashed border-amber-300 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-bold text-slate-800 text-sm">
-                    <span className="font-mono">{v.placa}</span> · {v.cliente || 'Cliente sin nombre'}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {v.modelo} · asignado{v.admin_flota ? ` por solicitud de ${v.admin_flota}` : ''}{v.fecha_inicio ? ` · desde ${formatDate(v.fecha_inicio)}` : ''}
-                  </p>
-                </div>
-                {puedeEditar ? (
-                  <button onClick={() => llenarEntrega(v)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">
-                    Llenar acta de entrega
-                  </button>
-                ) : (
-                  <span className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Pendiente acta de entrega</span>
-                )}
-              </div>
-            ))}
+      {!loading && incompletas.total > 0 && (
+        <section aria-label="Actas incompletas" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+          <div className="flex items-center gap-2">
+            <span className="min-w-6 h-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-black grid place-items-center">{incompletas.total}</span>
+            <h2 className="text-sm font-black text-slate-800">Actas incompletas</h2>
           </div>
-        </div>
+          <p className="text-xs text-slate-600 mt-1 mb-3">Para hacerles seguimiento: entregas de vehículos ya asignados que falta llenar y actas que el cliente todavía no firma.</p>
+          {incompletas.porHacer.length > 0 && <>
+            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Falta llenar el acta de entrega ({incompletas.porHacer.length})</p>
+            <div className="flex flex-col gap-2 mb-3">
+              {incompletas.porHacer.map((v) => (
+                <div key={v.placa} className="bg-white border-2 border-dashed border-amber-300 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 text-sm">
+                      <span className="font-mono">{v.placa}</span> · {v.cliente || 'Cliente sin nombre'}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {v.modelo} · asignado{v.admin_flota ? ` por solicitud de ${v.admin_flota}` : ''}{v.fecha_inicio ? ` · desde ${formatDate(v.fecha_inicio)}` : ''}
+                    </p>
+                  </div>
+                  {puedeEditar ? (
+                    <button onClick={() => llenarEntrega(v)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">
+                      Llenar acta de entrega
+                    </button>
+                  ) : (
+                    <span className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Pendiente acta de entrega</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>}
+          {incompletas.sinFirma.length > 0 && <>
+            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Falta la firma del cliente ({incompletas.sinFirma.length})</p>
+            <div className="flex flex-col gap-2">
+              {incompletas.sinFirma.map((a) => (
+                <div key={a.id} className="bg-white border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <button onClick={() => setViewing(a)} className="text-left min-w-0">
+                    <p className="font-bold text-slate-800 text-sm">
+                      <span className="font-mono">{a.placa}</span> · {tipoActa(a)} · {a.cliente}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      <span className="font-mono">{numActa(a)}</span> · guardada el {formatDate(a.fecha)} · <span className="font-semibold text-amber-700">{esperando(a.created_at)}</span>
+                    </p>
+                  </button>
+                  <div className="shrink-0 flex gap-2">
+                    <button onClick={() => setViewing(a)} className="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Ver</button>
+                    {puedeEditar && (
+                      <button onClick={() => setCompartiendo(a)} className="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">Enviar para firma</button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>}
+        </section>
       )}
 
       {loading ? (
@@ -566,6 +600,13 @@ function ListaCiclos({ actas, eliminadas, filtro, setFiltro, onVer, onEnviar, on
       </>}
     </div>
   )
+}
+
+// Cuanto lleva un acta esperando la firma del cliente.
+function esperando(creada) {
+  const dias = creada ? Math.floor((Date.now() - new Date(creada).getTime()) / 86400000) : null
+  if (dias == null || dias < 0) return 'sin firma'
+  return dias === 0 ? 'sin firma desde hoy' : dias === 1 ? 'sin firma desde ayer' : `sin firma hace ${dias} días`
 }
 
 function AvisoEliminada({ acta }) {

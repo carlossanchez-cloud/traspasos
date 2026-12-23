@@ -64,7 +64,8 @@ export default function MenuPrincipal() {
   const hoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
   const paraHoy = [
-    isAdmin && pendientes > 0 && { to: '/asignaciones', icono: 'asignaciones', texto: `${pendientes} ${pendientes === 1 ? 'solicitud por asignar' : 'solicitudes por asignar'}`, urgente: true },
+    pendientes.solicitudes > 0 && { to: '/asignaciones', icono: 'asignaciones', texto: `${pendientes.solicitudes} ${pendientes.solicitudes === 1 ? 'solicitud por asignar' : 'solicitudes por asignar'}`, urgente: true },
+    pendientes.actas > 0 && { to: '/actas', icono: 'actas', texto: `${pendientes.actas} ${pendientes.actas === 1 ? 'acta incompleta' : 'actas incompletas'}`, urgente: true },
     isAdmin && r?.documentosVencidos > 0 && { to: '/sustitutos', icono: 'documental', texto: `${r.documentosVencidos} ${r.documentosVencidos === 1 ? 'vehículo' : 'vehículos'} con SOAT o tecnomecánica vencidos` },
   ].filter(Boolean)
 
@@ -181,7 +182,7 @@ function Enlace({ bloqueado, to, className, children }) {
 // La foto y los accesos van por dentro del marco blanco de la tarjeta, para que se lea como un solo bloque.
 const SPAN = { pequena: 'lg:col-span-1', grande: 'lg:col-span-2', completa: 'lg:col-span-3' }
 
-function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' }) {
+function Modulo({ m, foto, cifra, isAdmin, pendientes = {}, tamano = 'pequena' }) {
   const bloqueado = m.soloAdmin && !isAdmin
   const ancho = tamano !== 'pequena'
   const pantallas = m.pantallas.filter((p) => !p.soloAdmin || isAdmin)
@@ -218,7 +219,7 @@ function Modulo({ m, foto, cifra, isAdmin, pendientes = 0, tamano = 'pequena' })
               <Link key={p.to} to={p.to} className="relative z-[2] inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-petroleo-800 hover:shadow-sm transition">
                 <Icono nombre={p.icono} className="w-4 h-4 text-petroleo-700" />
                 {p.corto ?? p.titulo}
-                {p.contador && pendientes > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes}</span>}
+                {p.contador && pendientes[p.contador] > 0 && <span className="min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-black grid place-items-center">{pendientes[p.contador]}</span>}
               </Link>
             ))}
         </nav>

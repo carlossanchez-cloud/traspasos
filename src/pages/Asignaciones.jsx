@@ -5,7 +5,7 @@ import { datosVehiculoAsignado, resumenAsignacion, costoTercerizado, asignadoA, 
 import { formatCOP } from '../lib/inventario'
 import { waTextUrl, gmailTextUrl } from '../lib/shareLink'
 import { useToast } from '../lib/useToast'
-import { avisarSolicitudes } from '../lib/usePendientes'
+import { avisarPendientes } from '../lib/usePendientes'
 import { flotaParaSolicitud, sameText, normal } from '../lib/matching'
 import Modal from '../components/Modal'
 import Row from '../components/Row'
@@ -79,7 +79,7 @@ export default function Asignaciones() {
     else notify(`${placaElegida} asignado a ${resolving.cliente_empresa}.${desde ? ` Hay que llevarlo de ${desde} a ${resolving.ciudad}.` : ''} Su acta de entrega quedó lista para llenar en Actas.`, 'success')
     setResolving(null)
     loadSolicitudes()
-    avisarSolicitudes()
+    avisarPendientes()
   }
 
   // Sin vehiculo propio disponible en la ciudad: se cierra con un vehiculo de un proveedor externo (paso SQL 28).
@@ -99,7 +99,7 @@ export default function Asignaciones() {
     notify(`Asignado por arrendamiento tercerizado (${tercero.proveedor.trim()}) a ${resolving.cliente_empresa}.`, 'success')
     setResolving(null)
     loadSolicitudes()
-    avisarSolicitudes()
+    avisarPendientes()
   }
 
   const pendientes = solicitudes.filter((s) => s.estado === 'Pendiente')
@@ -118,7 +118,7 @@ export default function Asignaciones() {
     notify(`Solicitud de ${resolving.cliente_empresa} cancelada. Queda en la pestaña Canceladas.`, 'success')
     setResolving(null)
     loadSolicitudes()
-    avisarSolicitudes()
+    avisarPendientes()
   }
 
   const canceladas = solicitudes.filter((s) => s.estado === 'Cancelada')

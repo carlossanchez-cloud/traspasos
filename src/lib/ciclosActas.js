@@ -35,6 +35,15 @@ export const puedeEliminarActa = (acta, activas) => !acta.eliminada_en && !acta.
 export const entregaAbierta = (actas, placa) =>
   agruparActas(actas).ciclos.find((c) => c.entrega.placa === placa && !c.recibido)?.entrega || null
 
+// Actas incompletas, para hacerles seguimiento (y el numero rojo de "Actas" en el menu): `porHacer`, vehiculos
+// ya asignados (En proceso de entrega) a los que falta llenar el acta de entrega, y `sinFirma`, actas guardadas
+// que el cliente todavia no ha firmado (la mas antigua primero). `actas` deben ser las no eliminadas.
+export function actasIncompletas(vehiculos, actas) {
+  const porHacer = vehiculos.filter((v) => v.estado === 'En proceso de entrega' && !actasDeAsignacion(v, actas).entrega)
+  const sinFirma = actas.filter((a) => !a.bloqueada && !a.eliminada_en).sort((x, y) => -porFechaDesc(x, y))
+  return { porHacer, sinFirma, total: porHacer.length + sinFirma.length }
+}
+
 // Actas de la asignacion actual de un vehiculo, para el control en la tarjeta de Flota: { entrega, recibido }
 // (true si ya se hizo). Si hay una entrega abierta (sin recibido) de la placa, la entrega esta hecha y el
 // recibido no. Si no, cuenta la ultima entrega de la placa hecha desde que empezo la asignacion (fecha de

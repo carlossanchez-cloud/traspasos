@@ -12,10 +12,11 @@ import { useNombre } from '../lib/useNombre'
 const iniciales = (t) => t.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
 // Marco de toda la app: menú lateral petróleo en computador y barra superior con menú desplegable en celular.
 // En el menú principal muestra los módulos; dentro de un módulo, el emblema del módulo y sus pantallas.
-// `pendientes`: si quien lo usa ya los contó, se pasan para no consultarlos dos veces.
+// `pendientes` ({ solicitudes, actas }, los números rojos): si quien lo usa ya los contó, se pasan para no
+// consultarlos dos veces.
 export default function Marco({ children, fondo = 'bg-slate-50', className = 'p-4 md:p-8', pendientes: pendientesDados }) {
   const { profile, isAdmin, signOut } = useAuth()
-  const contados = usePendientes(isAdmin && pendientesDados === undefined)
+  const contados = usePendientes(isAdmin, pendientesDados === undefined)
   const pendientes = pendientesDados ?? contados
   const { nombre, correo } = useNombre()
   const { pathname } = useLocation()
@@ -63,8 +64,9 @@ function Menu({ modulo, ruta, isAdmin, pendientes, cerrar, usuario, signOut }) {
       {extra}
     </Link>
   )
-  const contador = (n) => n > 0 && (
-    <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center" title={`${n} solicitud(es) pendiente(s) de asignar`}>{n}</span>
+  const AYUDA = { solicitudes: 'solicitud(es) pendiente(s) de asignar', actas: 'acta(s) incompleta(s): por llenar o sin firma del cliente' }
+  const contador = (clave) => pendientes[clave] > 0 && (
+    <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black grid place-items-center" title={`${pendientes[clave]} ${AYUDA[clave]}`}>{pendientes[clave]}</span>
   )
   const listaModulos = (
     <>
@@ -98,7 +100,7 @@ function Menu({ modulo, ruta, isAdmin, pendientes, cerrar, usuario, signOut }) {
               </div>
             </div>
             <div className="flex flex-col gap-0.5">
-              {pantallas.map((p) => enlace(p.to, p.corto ?? p.titulo, p.icono, { activo: pantallaActiva(p, ruta), completo: p.corto && p.titulo, extra: p.contador && contador(pendientes) }))}
+              {pantallas.map((p) => enlace(p.to, p.corto ?? p.titulo, p.icono, { activo: pantallaActiva(p, ruta), completo: p.corto && p.titulo, extra: p.contador && contador(p.contador) }))}
             </div>
             {/* Administrador no tiene pantallas propias: se muestran los módulos para saltar a cualquiera */}
             {!pantallas.length && listaModulos}
