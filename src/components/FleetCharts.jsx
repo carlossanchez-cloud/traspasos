@@ -1,3 +1,4 @@
+import { CaretDown } from '@phosphor-icons/react'
 import { STATUS_STYLE } from '../lib/format'
 import { ESTADOS_VEHICULO } from '../lib/recepcion'
 
@@ -11,8 +12,8 @@ function EstadoBar({ vehicles }) {
   const total = vehicles.length || 1
   const counts = ESTADOS.map((e) => ({ estado: e, n: vehicles.filter((v) => v.estado === e).length }))
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3">
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">Flota por estado</p>
+    <div className="panel px-5 py-4">
+      <p className="subtitulo mb-2">Flota por estado</p>
       <div className="flex h-3 w-full rounded-full overflow-hidden bg-slate-100 gap-0.5">
         {counts.map(({ estado, n }) => n > 0 && (
           <div key={estado} title={`${estado}: ${n}`} className={`${ESTADO_FILL[estado]} h-full`} style={{ width: `${(n / total) * 100}%` }} />
@@ -36,8 +37,8 @@ function EstadoBar({ vehicles }) {
 // Exportada: Informes.jsx la reusa para "top clientes" en vez de reimplementar el patrón.
 export function RankedBars({ title, data }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4">
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">{title}</p>
+    <div className="panel p-5">
+      <p className="subtitulo mb-3">{title}</p>
       <Barras data={data} />
     </div>
   )
@@ -64,12 +65,12 @@ function Barras({ data }) {
 // Misma grafica, pero cerrada por defecto: en Flota solo se abre cuando se quiere revisar.
 function Desplegable({ title, data }) {
   return (
-    <details className="group bg-white border border-slate-200 rounded-2xl self-start">
-      <summary className="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-        <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">{title} <span className="normal-case font-semibold">({data.length})</span></span>
-        <span className="text-slate-400 text-xs transition-transform group-open:rotate-180">▼</span>
+    <details className="group panel self-start">
+      <summary className="flex items-center justify-between gap-2 px-5 py-3.5 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+        <span className="subtitulo">{title} <span className="font-semibold text-slate-500 tabular-nums">({data.length})</span></span>
+        <CaretDown weight="bold" className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="px-4 pb-4"><Barras data={data} /></div>
+      <div className="px-5 pb-4"><Barras data={data} /></div>
     </details>
   )
 }

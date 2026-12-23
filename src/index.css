@@ -3,11 +3,12 @@
 /* Celular en horizontal: pantalla apaisada y baja. Lo usa la camara de las actas para pasar los controles
    a una columna lateral y dejarle casi toda la pantalla al video. No aplica a computadores (son altos). */
 @custom-variant apaisado (@media (orientation: landscape) and (max-height: 540px));
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 
 @theme {
   /* Open Sans = tipografía institucional de rentandes para web/comunicaciones (Montserrat es solo para el logo y Word/PPT). */
-  --font-sans: 'Open Sans', system-ui, sans-serif;
+  /* Se sirve desde la propia app (@fontsource-variable/open-sans, en main.jsx): el @import de Google Fonts que había
+     aquí se perdía al compilar y la app quedaba con la letra del sistema (Segoe UI en Windows). */
+  --font-sans: 'Open Sans Variable', 'Open Sans', system-ui, sans-serif;
 
   /* Paleta de rentandes.com (verde menta + verde petróleo oscuro), remapeada sobre las escalas de Tailwind para
      que ningún componente cambie de clase: emerald = verde menta de la marca, slate-800/900/950 = petróleo oscuro
@@ -41,6 +42,9 @@
   --color-menta-400: #1ddba6;
   --color-menta-500: #00d79c;
   --color-menta-700: #00936c;
+  /* Fondo de las pantallas (el mismo del menú principal) y sombra suave de los paneles sobre él. */
+  --color-lienzo: #e8eeed;
+  --shadow-panel: 0 1px 2px rgb(0 54 51 / 0.06), 0 3px 10px -4px rgb(0 54 51 / 0.12);
   --shadow-tarjeta: 0 1px 2px rgb(0 54 51 / 0.10), 0 4px 10px -2px rgb(0 54 51 / 0.10), 0 14px 30px -10px rgb(0 54 51 / 0.28);
   --shadow-elevada: 0 2px 4px rgb(0 54 51 / 0.10), 0 20px 40px -10px rgb(0 54 51 / 0.38);
 }
@@ -49,6 +53,43 @@
 @layer components {
   .duo { --duo: var(--color-menta-200); }
   .duo [opacity] { fill: var(--duo); opacity: 1; }
+
+  /* Piezas de las pantallas internas (ver components/ui.jsx). Mismo lenguaje del menú principal: paneles blancos
+     sobre el lienzo, títulos en petróleo, el botón principal en menta con texto petróleo. */
+  .panel { @apply bg-white rounded-2xl border border-petroleo-100/70 shadow-panel; }
+
+  .etiqueta { @apply block text-[13px] font-semibold text-slate-700 mb-1.5; }
+  /* Título de un bloque dentro de un panel o de una ventana. */
+  .subtitulo { @apply text-[13px] font-bold text-petroleo-800; }
+  .campo {
+    @apply w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-[15px] text-slate-900
+      placeholder:text-slate-500 transition-[border-color,box-shadow] duration-150 hover:border-slate-400
+      focus:outline-none focus:border-petroleo-500 focus:ring-4 focus:ring-menta-500/25
+      disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed;
+  }
+  textarea.campo { @apply h-auto py-2.5 leading-relaxed; }
+  select.campo {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a4540' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 1rem;
+  }
+  input.campo[type='date']::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
+
+  .btn-primario, .btn-secundario, .btn-peligro {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-bold whitespace-nowrap
+      transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-700
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primario { @apply bg-menta-500 text-petroleo-900 shadow-[0_1px_2px_rgb(0_54_51/0.18)] hover:bg-menta-400 active:bg-menta-500; }
+  .btn-secundario { @apply bg-white text-petroleo-800 border border-slate-300 hover:border-petroleo-300 hover:bg-petroleo-50; }
+  .btn-peligro { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-sm { @apply h-9 px-3.5 text-[13px]; }
+
+  /* Encabezado de tabla: pequeño, en mayúsculas espaciadas y gris, igual en todas las tablas. */
+  .th { @apply px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500 whitespace-nowrap; }
 }
 
 :root {
@@ -57,10 +98,14 @@
 
 body {
   margin: 0;
-  background-color: #f8fafc;
+  background-color: var(--color-lienzo);
+  color: var(--color-slate-900);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
+
+::selection { background: var(--color-menta-200); color: var(--color-petroleo-900); }
+input, textarea { caret-color: var(--color-petroleo-700); }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

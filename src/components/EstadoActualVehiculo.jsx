@@ -136,9 +136,9 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
   return (
     <div className="mt-4 pt-4 border-t border-slate-100">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <p className="text-xs font-bold text-slate-400 uppercase">Fotos y estado actual</p>
+        <p className="subtitulo">Fotos y estado actual</p>
         {isAdmin && !faltaSql && versiones && (
-          <button onClick={abrirEdicion} className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">
+          <button onClick={abrirEdicion} className="btn-secundario btn-sm">
             <Icon name={versiones.length ? 'Pencil' : 'Plus'} className="w-3.5 h-3.5" /> {versiones.length ? 'Actualizar estado actual' : 'Registrar estado actual'}
           </button>
         )}
@@ -209,7 +209,7 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
             <div className="mt-2"><ChecklistView checklist={version.checklist} /></div>
           </details>
 
-          <p className="text-xs font-bold text-slate-500 uppercase mt-4 mb-2">Avisar los detalles al cliente</p>
+          <p className="subtitulo mt-5 mb-2">Avisar los detalles al cliente</p>
           <div className="flex gap-2">
             <a href={waTextUrl(texto)} target="_blank" rel="noreferrer" className={btn}>WhatsApp</a>
             <a href={gmailTextUrl(`Estado actual del vehículo ${vehiculo.placa} — Rentandes`, texto)} target="_blank" rel="noreferrer" className={btn}>Gmail</a>
@@ -244,7 +244,7 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
                   Acta del {formatDate(comparando.acta.fecha)}{comparando.acta.cliente ? ` (${comparando.acta.cliente})` : ''} frente al estado actual
                   {versiones[0] ? ` del ${formatDate(versiones[0].created_at.slice(0, 10))}` : ' (todavía no hay)'}.
                 </p>
-                <p className="text-xs font-bold text-slate-500 uppercase mb-2">Diferencias en el checklist ({cambios.length})</p>
+                <p className="subtitulo mb-2">Diferencias en el checklist ({cambios.length})</p>
                 {cambios.length === 0 ? (
                   <p className="text-sm text-emerald-700 mb-3">El checklist del acta es igual al estado actual.</p>
                 ) : (
@@ -260,7 +260,7 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
                   </ul>
                 )}
 
-                <p className="text-xs font-bold text-slate-500 uppercase mt-4 mb-2">Fotos del acta: marca las que quedan en el estado actual</p>
+                <p className="subtitulo mt-5 mb-2">Fotos del acta: marca las que quedan en el estado actual</p>
                 {fotosActa.length === 0 ? <p className="text-sm text-slate-400">El acta no tiene fotos.</p> : (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {fotosActa.map((p) => {
@@ -283,8 +283,8 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
                 )}
 
                 <div className="flex flex-col sm:flex-row justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
-                  <button onClick={descartar} disabled={comparando.guardando} className="text-sm font-bold px-4 py-2 rounded-lg border border-slate-300 text-slate-700">No actualizar</button>
-                  <button onClick={actualizarDesdeActa} disabled={comparando.guardando} className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+                  <button onClick={descartar} disabled={comparando.guardando} className="btn-secundario">No actualizar</button>
+                  <button onClick={actualizarDesdeActa} disabled={comparando.guardando} className="btn-primario">
                     {comparando.guardando && <ButtonSpinner />} Actualizar estado actual
                   </button>
                 </div>
@@ -299,7 +299,7 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
           <p className="text-sm text-slate-500 mb-3">
             Cómo está el vehículo hoy. Al guardar queda como el estado actual; el anterior se conserva en el historial.
           </p>
-          <p className="text-xs font-bold text-slate-500 uppercase mb-2">Fotos</p>
+          <p className="subtitulo mb-2">Fotos</p>
           {editando.fotos.length > 0 && (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2">
               {editando.fotos.map((p) => (
@@ -315,11 +315,11 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
           )}
           <PhotoPicker fotos={editando.nuevas} onChange={(nuevas) => setEditando((e) => ({ ...e, nuevas }))} onError={(m) => notify(m, 'error')} />
 
-          <p className="text-xs font-bold text-slate-500 uppercase mt-4 mb-2">Checklist</p>
+          <p className="subtitulo mt-5 mb-2">Checklist</p>
           <ChecklistEditor checklist={editando.checklist} setParte={setParte}
             expanded={editando.expanded} setExpanded={(fn) => setEditando((e) => ({ ...e, expanded: typeof fn === 'function' ? fn(e.expanded) : fn }))} />
 
-          <label className="block text-xs font-bold text-slate-500 uppercase mt-4">
+          <label className="block text-[13px] font-semibold text-slate-700 mt-4">
             Observaciones
             <textarea value={editando.observaciones} onChange={(e) => setEditando((x) => ({ ...x, observaciones: e.target.value }))} rows={2}
               placeholder="Ej.: tapicería trasera manchada, pendiente de lavado"
@@ -327,8 +327,8 @@ export default function EstadoActualVehiculo({ vehiculo, notify }) {
           </label>
 
           <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
-            <button onClick={() => setEditando(null)} disabled={editando.guardando} className="text-sm font-bold px-4 py-2 rounded-lg border border-slate-300 text-slate-700">Cancelar</button>
-            <button onClick={guardar} disabled={editando.guardando} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+            <button onClick={() => setEditando(null)} disabled={editando.guardando} className="btn-secundario">Cancelar</button>
+            <button onClick={guardar} disabled={editando.guardando} className="btn-primario">
               {editando.guardando && <ButtonSpinner />} {editando.guardando ? 'Guardando...' : 'Guardar estado actual'}
             </button>
           </div>

@@ -6,6 +6,8 @@ import { actasDeAsignacion } from '../lib/ciclosActas'
 import { ESTADOS_VEHICULO } from '../lib/recepcion'
 import RevisarRecepcion from '../components/RevisarRecepcion'
 import { Icon } from '../lib/icons'
+import { ArrowRight, CheckCircle, MagnifyingGlass, Plus, XCircle } from '@phosphor-icons/react'
+import { Encabezado } from '../components/ui'
 import { formatDate, formatKM, daysDiff, STATUS_STYLE, todayISO } from '../lib/format'
 import { useToast } from '../lib/useToast'
 import { requiresKmUpdate } from '../lib/kmGuard'
@@ -25,15 +27,14 @@ const EMPTY_FORM = {
   observaciones: '', nombre_ubicacion: '', ubicacion: '',
 }
 
-function StatCard({ label, value, tone, bar, icon }) {
+// Un contador dentro de la franja de contadores: punto del color del estado, nombre y la cifra en petróleo.
+function StatCard({ label, value, dot }) {
   return (
-    <div className="relative overflow-hidden bg-white border border-slate-200 rounded-xl px-4 py-2.5 pl-5">
-      <div className={`absolute left-0 top-0 bottom-0 w-1 ${bar}`} />
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wide truncate">{label}</p>
-        <Icon name={icon} className={`w-4 h-4 ${tone} opacity-70`} />
-      </div>
-      <p className={`text-2xl font-black leading-tight mt-0.5 ${tone}`}>{value}</p>
+    <div className="bg-white px-4 py-3 sm:px-5">
+      <p className="flex items-center gap-2 text-[13px] text-slate-600 truncate">
+        <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} aria-hidden="true" />{label}
+      </p>
+      <p className="mt-1 text-[1.65rem] leading-none font-extrabold tracking-tight text-petroleo-800 tabular-nums">{value}</p>
     </div>
   )
 }
@@ -41,8 +42,10 @@ function StatCard({ label, value, tone, bar, icon }) {
 // Control interno de un vehiculo asignado: si ya tiene acta de entrega y de recibido de esta asignacion.
 function ControlActas({ hechas }) {
   const item = (ok, label) => (
-    <span className={`flex items-center gap-1 font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}`}>
-      <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-white ${ok ? 'bg-emerald-600' : 'bg-red-600'}`}>{ok ? '✓' : '✕'}</span>
+    <span className={`flex items-center gap-1 font-semibold ${ok ? 'text-emerald-800' : 'text-red-700'}`}>
+      {ok
+        ? <CheckCircle weight="fill" className="w-4 h-4 text-menta-500" aria-label="Hecha" />
+        : <XCircle weight="fill" className="w-4 h-4 text-red-500" aria-label="Falta" />}
       {label}
     </span>
   )
@@ -171,41 +174,37 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-black text-slate-800">Flota Sustitutos Renting</h1>
-          <p className="text-sm text-slate-500">Gestión administrativa y asignación de vehículos.</p>
-        </div>
+    <div className="max-w-6xl">
+      <Encabezado icono="flota" titulo="Flota Sustitutos Renting" descripcion="Gestión administrativa y asignación de vehículos.">
         {isAdmin && (
-          <button onClick={openAdd} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">
-            <Icon name="Plus" className="w-4 h-4" /> Nuevo vehículo
+          <button onClick={openAdd} className="btn-primario">
+            <Plus weight="bold" className="w-4 h-4" aria-hidden="true" /> Nuevo vehículo
           </button>
         )}
-      </div>
+      </Encabezado>
 
       {/* Contadores y filtros quedan fijos arriba al bajar por la flota (en computador; en celular ocuparian
           media pantalla). */}
-      <div className="md:sticky md:top-0 z-20 bg-slate-50 -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 mb-3 md:border-b md:border-slate-200/70">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-2">
-          <StatCard label={filterCity === 'Todas' ? 'Total flota' : `Flota ${filterCity}`} value={stats.total} tone="text-slate-800" bar="bg-slate-300" icon="Car" />
-          <StatCard label="Disponibles" value={stats.disponibles} tone="text-emerald-600" bar="bg-emerald-500" icon="CheckCircle" />
-          <StatCard label="En proceso" value={stats.enProceso} tone="text-amber-600" bar="bg-amber-500" icon="ClipboardList" />
-          <StatCard label="Asignados" value={stats.asignados} tone="text-blue-600" bar="bg-blue-500" icon="User" />
-          <StatCard label="En taller" value={stats.taller} tone="text-red-600" bar="bg-red-500" icon="Wrench" />
+      <div className="md:sticky md:top-0 z-20 bg-lienzo/95 backdrop-blur -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 mb-4">
+        <div className="panel overflow-hidden grid grid-cols-2 md:grid-cols-5 gap-px bg-slate-100 mb-3 [&>*:first-child]:col-span-2 md:[&>*:first-child]:col-span-1">
+          <StatCard label={filterCity === 'Todas' ? 'Total flota' : `Flota ${filterCity}`} value={stats.total} dot="bg-petroleo-300" />
+          <StatCard label="Disponibles" value={stats.disponibles} dot="bg-emerald-500" />
+          <StatCard label="En proceso" value={stats.enProceso} dot="bg-amber-500" />
+          <StatCard label="Asignados" value={stats.asignados} dot="bg-blue-500" />
+          <StatCard label="En taller" value={stats.taller} dot="bg-red-500" />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Icon name="Search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar placa, cliente o admin..."
-              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <MagnifyingGlass className="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar placa, cliente o admin..." aria-label="Buscar vehículo"
+              className="campo pl-10" />
           </div>
-          <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+          <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} aria-label="Filtrar por ciudad" className="campo sm:w-44">
             <option>Todas</option>
             {ciudades.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label="Filtrar por estado" className="campo sm:w-56">
             <option>Todos</option>
             {ESTADOS_VEHICULO.map((e) => <option key={e}>{e}</option>)}
           </select>
@@ -219,7 +218,7 @@ export default function Dashboard() {
       {loading ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded-xl p-4 animate-pulse">
+            <div key={i} className="panel p-4 animate-pulse">
               <div className="h-4 bg-slate-100 rounded w-1/3 mb-2" />
               <div className="h-3 bg-slate-100 rounded w-2/3 mb-4" />
               <div className="h-3 bg-slate-100 rounded w-1/2" />
@@ -227,9 +226,9 @@ export default function Dashboard() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-slate-400 py-10 text-center">Sin vehículos para este filtro.</p>
+        <p className="panel text-sm text-slate-500 py-10 text-center">Sin vehículos para este filtro.</p>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((v) => {
             const style = STATUS_STYLE[v.estado] || STATUS_STYLE.Disponible
             const diasEnEstado = daysDiff(v.fecha_estado || todayISO())
@@ -239,16 +238,18 @@ export default function Dashboard() {
             return (
               <div key={v.id} role="button" tabIndex={0} onClick={() => openEdit(v)}
                 onKeyDown={(e) => { if (e.key === 'Enter') openEdit(v) }}
-                className={`text-left bg-white border border-slate-300 border-t-4 ${style.top} rounded-2xl overflow-hidden shadow-sm shadow-slate-900/10 hover:shadow-lg hover:border-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer`}>
-                <div className={`relative bg-gradient-to-b ${style.tint} border-b border-slate-200 flex items-center justify-center px-4 pt-4 pb-2`}>
-                  <span className={`absolute top-2 left-2 text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-lg shadow-sm ${style.solid}`}>{v.estado}</span>
+                className="group text-left panel overflow-hidden cursor-pointer transition-[box-shadow,border-color,transform] duration-200 hover:shadow-tarjeta hover:border-petroleo-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-700">
+                <div className="relative bg-gradient-to-b from-white to-petroleo-50/80 border-b border-slate-100 flex items-center justify-center px-4 pt-6 pb-2">
+                  <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-1 rounded-full border bg-white/90 ${style.badge}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} aria-hidden="true" />{v.estado}
+                  </span>
                   <VehiclePhoto vehicle={v} className="w-full h-20" soloRender />
                 </div>
                 <div className="p-4">
                 <div className="flex items-start justify-between">
-                  <div>
-                    <p className="font-mono font-bold text-slate-800">{v.placa}</p>
-                    <p className="text-xs text-slate-500 truncate max-w-[150px]" title={v.modelo}>{v.modelo}</p>
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-[15px] tracking-wide text-petroleo-800">{v.placa}</p>
+                    <p className="text-xs text-slate-500 truncate" title={v.modelo}>{v.modelo}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
@@ -273,7 +274,7 @@ export default function Dashboard() {
                     <ControlActas hechas={actasDeAsignacion(v, actas)} />
                     {!actasDeAsignacion(v, actas).entrega && (
                       <Link to={`/actas?entrega=${encodeURIComponent(v.placa)}`} onClick={(e) => e.stopPropagation()}
-                        className="mt-3 block w-full text-center text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">
+                        className="btn-primario btn-sm mt-3 w-full">
                         Llenar acta de entrega
                       </Link>
                     )}
@@ -286,7 +287,7 @@ export default function Dashboard() {
                     <ControlActas hechas={actasDeAsignacion(v, actas)} />
                     {isAdmin && (
                       <button onClick={(e) => { e.stopPropagation(); setRevisando(v) }}
-                        className="mt-3 w-full text-xs font-bold px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white">
+                        className="btn-primario btn-sm mt-3 w-full">
                         Revisar recepción
                       </button>
                     )}
@@ -304,10 +305,10 @@ export default function Dashboard() {
                     En taller hace <span className="font-bold">{diasEnEstado} d</span>
                   </div>
                 )}
-                <div className="mt-3 pt-3 border-t border-slate-200 flex justify-end">
+                <div className="mt-3 pt-3 border-t border-slate-100 flex justify-end">
                   <Link to={`/flota/${v.id}`} onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline">
-                    <Icon name="FileText" className="w-3.5 h-3.5" /> Ver ficha
+                    className="inline-flex items-center gap-1 text-xs font-bold text-petroleo-700 hover:text-petroleo-900 underline-offset-4 hover:underline">
+                    Ver ficha <ArrowRight weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                   </Link>
                 </div>
                 </div>
@@ -327,7 +328,7 @@ export default function Dashboard() {
           <VehicleForm form={form} setForm={setForm} ciudades={ciudades} readOnly={!isAdmin} />
           {isAdmin && (
             <div className="mt-4 pt-4 border-t border-slate-100">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Foto real del vehículo (opcional, reemplaza el render genérico)
               </label>
               <input type="file" accept="image/*" onChange={(e) => {
@@ -338,7 +339,7 @@ export default function Dashboard() {
                   return
                 }
                 setFotoFile(file)
-              }} className="text-xs" />
+              }} className="block w-full text-[13px] text-slate-600 file:mr-3 file:h-9 file:px-3.5 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-[13px] file:font-bold file:text-petroleo-800 file:cursor-pointer hover:file:bg-petroleo-50" />
               {fotoFile && <p className="text-xs text-emerald-700 mt-1">{fotoFile.name} — se sube al guardar.</p>}
             </div>
           )}
@@ -359,7 +360,7 @@ export default function Dashboard() {
                   <Icon name="Trash2" className="w-4 h-4" /> Eliminar
                 </button>
               ) : <span />}
-              <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+              <button onClick={save} disabled={saving} className="btn-primario">
                 {saving && <ButtonSpinner />}
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>
@@ -389,7 +390,7 @@ export default function Dashboard() {
                 setKmPrompt(false)
                 doSave(next)
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg"
+              className="btn-primario"
             >
               Confirmar y guardar
             </button>
@@ -413,9 +414,9 @@ export default function Dashboard() {
 }
 
 function Field({ label, children }) {
-  return <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{label}{children}</label>
+  return <label className="block text-[13px] font-semibold text-slate-700 mb-1">{label}{children}</label>
 }
-const inputCls = 'w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60'
+const inputCls = 'campo mt-1 font-normal'
 
 function VehicleForm({ form, setForm, ciudades, readOnly }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))

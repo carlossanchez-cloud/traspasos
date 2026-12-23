@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../lib/AuthProvider'
-import { Icon } from '../lib/icons'
-import { todayISO } from '../lib/format'
+import { Check, PaperPlaneTilt, Warning } from '@phosphor-icons/react'
+import { todayISO, diasRequeridos, formatDate } from '../lib/format'
 import { useToast } from '../lib/useToast'
 import { avisarPendientes } from '../lib/usePendientes'
 import Toast from '../components/Toast'
 import { ButtonSpinner } from '../components/Spinner'
+import VehicleTypeIcon from '../components/VehicleTypeIcon'
+import { Encabezado, Campo, Seccion } from '../components/ui'
 
 const EMPTY = { placa_contrato: '', tipo_vehiculo: 'Automóvil', ciudad: '', admin_flota: '', cliente_empresa: '', fecha_inicio: todayISO(), fecha_fin: '', observaciones: '' }
 
@@ -45,46 +47,94 @@ export default function Solicitudes() {
     avisarPendientes()
   }
 
+  const dias = diasRequeridos(form.fecha_inicio, form.fecha_fin)
+
   return (
-    <div className="max-w-3xl mx-auto">
-      <h1 className="text-xl font-black text-slate-800 mb-1">Solicitar vehículo sustituto</h1>
-      <p className="text-sm text-slate-500 mb-6">El administrador asigna un vehículo disponible según ciudad y tipo.</p>
+    <div className="max-w-6xl">
+      <Encabezado icono="solicitar" titulo="Solicitar vehículo sustituto" descripcion="El administrador asigna un vehículo disponible según ciudad y tipo." />
 
       {!puedeEditar && (
-        <p className="text-sm rounded-xl px-4 py-3 mb-4 bg-slate-50 text-slate-600 border border-slate-200">
-          Tu usuario es de <strong>solo lectura</strong>: no puedes enviar solicitudes. Pide a un administrador que te cambie el rol.
+        <p className="panel max-w-3xl px-5 py-4 text-sm text-slate-600">
+          Tu usuario es de <strong className="text-petroleo-800">solo lectura</strong>: no puedes enviar solicitudes. Pide a un administrador que te cambie el rol.
         </p>
       )}
       {puedeEditar && (
-      <div className="bg-white border border-slate-200 rounded-xl p-5 grid sm:grid-cols-2 gap-3">
-        <Field label="Placa de tu vehículo (entra a taller)"><input value={form.placa_contrato} onChange={set('placa_contrato')} className={inputCls} /></Field>
-        <Field label="Tipo de vehículo requerido">
-          <select value={form.tipo_vehiculo} onChange={set('tipo_vehiculo')} className={inputCls}>
-            <option>Automóvil</option><option>Camioneta</option><option>Pickup</option>
-          </select>
-        </Field>
-        <Field label="Ciudad">
-          <select value={form.ciudad} onChange={set('ciudad')} className={inputCls}>
-            {ciudades.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </Field>
-        <Field label="Administrador de flota"><input value={form.admin_flota} onChange={set('admin_flota')} className={inputCls} /></Field>
-        <Field label="Cliente"><input value={form.cliente_empresa} onChange={set('cliente_empresa')} className={inputCls} /></Field>
-        <Field label="Fecha requerida *"><input type="date" required value={form.fecha_inicio} onChange={set('fecha_inicio')} className={inputCls} /></Field>
-        <Field label="Fecha estimada de devolución *"><input type="date" required min={form.fecha_inicio || undefined} value={form.fecha_fin} onChange={set('fecha_fin')} className={inputCls} /></Field>
-        <p className="sm:col-span-2 flex items-start gap-2 text-xs rounded-lg px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200">
-          <Icon name="AlertTriangle" className="w-4 h-4 shrink-0 mt-px" />
-          Tener en cuenta pico y placa en la ciudad donde se recoja y entregue el vehículo antes de realizar alguna movilización.
-        </p>
-        <div className="sm:col-span-2">
-          <Field label="Observaciones"><textarea value={form.observaciones} onChange={set('observaciones')} rows={2} className={inputCls} /></Field>
-        </div>
-        <div className="sm:col-span-2 flex justify-end">
-          <button onClick={enviar} disabled={sending} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
-            {sending && <ButtonSpinner />}
-            {sending ? 'Enviando...' : 'Enviar solicitud'}
-          </button>
-        </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem] items-start">
+        <form className="panel overflow-hidden" onSubmit={(e) => { e.preventDefault(); enviar() }} noValidate>
+          <Seccion titulo="Cliente" descripcion="Quién pide el sustituto y qué vehículo suyo entra a taller.">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Campo etiqueta="Cliente" obligatorio><input value={form.cliente_empresa} onChange={set('cliente_empresa')} className="campo" autoComplete="organization" /></Campo>
+              <Campo etiqueta="Administrador de flota" obligatorio><input value={form.admin_flota} onChange={set('admin_flota')} className="campo" autoComplete="name" /></Campo>
+              <Campo etiqueta="Placa de tu vehículo (entra a taller)" obligatorio>
+                <input value={form.placa_contrato} onChange={set('placa_contrato')} className="campo uppercase placeholder:normal-case tracking-wide" placeholder="Ej.: ABC123" maxLength={8} autoComplete="off" />
+              </Campo>
+            </div>
+          </Seccion>
+
+          <Seccion titulo="Vehículo sustituto" descripcion="El tipo y la ciudad donde se necesita.">
+            <fieldset>
+              <legend className="etiqueta">Tipo de vehículo requerido</legend>
+              <div className="grid grid-cols-3 gap-2.5">
+                {TIPOS.map((t) => {
+                  const activo = form.tipo_vehiculo === t
+                  return (
+                    <label key={t} className={`relative cursor-pointer rounded-xl border px-2 pt-2 pb-2.5 text-center transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-menta-500/25 ${activo ? 'border-petroleo-500 bg-petroleo-50/60 ring-1 ring-petroleo-500' : 'border-slate-300 bg-white hover:border-slate-400'}`}>
+                      <input type="radio" name="tipo_vehiculo" value={t} checked={activo} onChange={set('tipo_vehiculo')} className="sr-only" />
+                      <VehicleTypeIcon tipo={t} className="w-full h-12 sm:h-14" />
+                      <span className={`block mt-1 text-[13px] font-semibold ${activo ? 'text-petroleo-800' : 'text-slate-600'}`}>{t}</span>
+                      {activo && <Check weight="bold" className="absolute top-2 right-2 w-4 h-4 text-petroleo-700" aria-hidden="true" />}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+            <Campo etiqueta="Ciudad" obligatorio className="mt-4 sm:max-w-[calc(50%-0.5rem)]">
+              <select value={form.ciudad} onChange={set('ciudad')} className="campo">
+                {ciudades.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </Campo>
+          </Seccion>
+
+          <Seccion titulo="Fechas" descripcion="Desde cuándo se necesita y hasta cuándo, más o menos.">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Campo etiqueta="Fecha requerida" obligatorio><input type="date" required value={form.fecha_inicio} onChange={set('fecha_inicio')} className="campo" /></Campo>
+              <Campo etiqueta="Fecha estimada de devolución" obligatorio><input type="date" required min={form.fecha_inicio || undefined} value={form.fecha_fin} onChange={set('fecha_fin')} className="campo" /></Campo>
+            </div>
+            {dias && (
+              <p className="mt-3 text-[13px] text-slate-600" aria-live="polite">
+                Por <strong className="font-bold text-petroleo-800 tabular-nums">{dias} {dias === 1 ? 'día' : 'días'}</strong>, del {formatDate(form.fecha_inicio)} al {formatDate(form.fecha_fin)}.
+              </p>
+            )}
+            <p className="mt-4 flex items-start gap-2.5 rounded-lg px-3.5 py-3 bg-amber-50 text-[13px] leading-relaxed text-amber-900 border border-amber-200/80">
+              <Warning weight="fill" className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
+              Tener en cuenta pico y placa en la ciudad donde se recoja y entregue el vehículo antes de realizar alguna movilización.
+            </p>
+          </Seccion>
+
+          <Seccion titulo="Observaciones" descripcion="Opcional: lo que el administrador deba saber para la entrega.">
+            <textarea aria-label="Observaciones" value={form.observaciones} onChange={set('observaciones')} rows={3} className="campo" />
+          </Seccion>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7 bg-slate-50/70 border-t border-slate-100">
+            <p className="text-xs text-slate-500"><span className="text-menta-700 font-bold">*</span> Obligatorio</p>
+            <button type="submit" disabled={sending} className="btn-primario">
+              {sending ? <ButtonSpinner /> : <PaperPlaneTilt weight="bold" className="w-4 h-4" aria-hidden="true" />}
+              {sending ? 'Enviando...' : 'Enviar solicitud'}
+            </button>
+          </div>
+        </form>
+
+        <aside className="panel p-5 xl:sticky xl:top-8" aria-labelledby="despues">
+          <h2 id="despues" className="text-[15px] font-bold text-petroleo-800">Qué pasa después</h2>
+          <ol className="mt-4 space-y-4">
+            {PASOS.map((t, i) => (
+              <li key={t} className="flex gap-3 text-[13px] leading-relaxed text-slate-600">
+                <span className="grid place-items-center shrink-0 w-6 h-6 rounded-full bg-petroleo-50 text-petroleo-700 text-xs font-bold tabular-nums">{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+        </aside>
       </div>
       )}
 
@@ -93,5 +143,9 @@ export default function Solicitudes() {
   )
 }
 
-function Field({ label, children }) { return <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{label}{children}</label> }
-const inputCls = 'w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500'
+const TIPOS = ['Automóvil', 'Camioneta', 'Pickup']
+const PASOS = [
+  'La solicitud llega a Asignaciones.',
+  'El administrador le asigna un vehículo disponible de la ciudad, o de otra ciudad con traslado.',
+  'Se llena el acta de entrega y el cliente la firma desde su celular.',
+]

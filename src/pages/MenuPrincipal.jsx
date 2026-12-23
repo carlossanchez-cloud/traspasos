@@ -86,7 +86,7 @@ export default function MenuPrincipal() {
   const filas = acomodar([...ordenarPorUso(permitidos, uso), ...visibles.filter((id) => !permitidos.includes(id))])
 
   return (
-    <Marco fondo="bg-[#e8eeed]" className="px-4 py-6 sm:px-8 lg:py-8" pendientes={pendientes}>
+    <Marco className="px-4 py-6 sm:px-8 lg:py-8" pendientes={pendientes}>
         <div className="max-w-6xl">
           <header className="mb-6">
             <h1 className="text-3xl font-extrabold text-petroleo-800 text-balance">Hola{nombre ? `, ${nombre.split(' ')[0]}` : ''}</h1>

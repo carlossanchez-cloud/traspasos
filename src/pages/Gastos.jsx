@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { CaretDown, CaretLeft, CaretRight, MagnifyingGlass } from '@phosphor-icons/react'
+import { Encabezado } from '../components/ui'
 import { supabase } from '../lib/supabaseClient'
 import { STATUS_STYLE } from '../lib/format'
 import { GASTOS, GASTOS_FUENTE, totalMes, totalDia, depreciacionMes } from '../lib/gastosSustitutos'
@@ -77,36 +79,35 @@ export default function Gastos() {
   const flecha = (col) => (orden.col === col ? (orden.desc ? ' ↓' : ' ↑') : '')
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-          <h1 className="text-xl font-black text-slate-800">Gastos de la flota</h1>
-          <p className="text-sm text-slate-500">Gasto mensual por vehículo, en pesos. Fuente: {GASTOS_FUENTE}.</p>
-        </div>
-        <div className="flex gap-2 text-sm">
+    <div className="max-w-7xl">
+      <Encabezado icono="gastos" titulo="Gastos de la flota" descripcion={`Gasto mensual por vehículo, en pesos. Fuente: ${GASTOS_FUENTE}.`}>
+        <div className="panel flex divide-x divide-slate-100">
           <Resumen label="Total mes" valor={`$ ${pesos(sumaMes)}`} fuerte />
           <Resumen label="Total día" valor={`$ ${pesos(sumaMes / 30)}`} />
           <Resumen label="Vehículos" valor={`${conGastos.length} / ${filas.length}`} />
         </div>
-      </div>
+      </Encabezado>
 
-      <div className="flex flex-wrap gap-2 mb-3">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar placa o referencia…"
-          className="flex-1 min-w-40 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm" />
-        <select value={ciudad} onChange={(e) => setCiudad(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+      <div className="flex flex-wrap gap-2 mb-4">
+        <div className="relative flex-1 min-w-48">
+          <MagnifyingGlass className="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar placa o referencia…" aria-label="Buscar vehículo"
+            className="campo pl-10" />
+        </div>
+        <select value={ciudad} onChange={(e) => setCiudad(e.target.value)} aria-label="Filtrar por ciudad" className="campo w-auto sm:w-56">
           <option value="">Todas las ciudades</option>
           {ciudades.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
 
-      <div ref={tablaRef} onScroll={medir} className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+      <div ref={tablaRef} onScroll={medir} className="panel overflow-x-auto">
         <table className="w-full text-[13px] tabular-nums">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
               <th onClick={() => ordenar('placa')} className={`${th} text-left sticky left-0 z-10 bg-slate-50`}>Placa{flecha('placa')}</th>
               <th onClick={() => ordenar('ciudad')} className={`${th} text-left`}>Ciudad{flecha('ciudad')}</th>
               <th className={`${th} text-left cursor-default hover:text-slate-500 hidden md:table-cell`}>Referencia</th>
-              <th onClick={() => ordenar('total')} className={`${th} text-right text-slate-800 bg-emerald-50`}>Total mes{flecha('total')}</th>
+              <th onClick={() => ordenar('total')} className={`${th} text-right text-petroleo-800 bg-petroleo-50`}>Total mes{flecha('total')}</th>
               <th className={`${th} text-right cursor-default hover:text-slate-500 hidden sm:table-cell border-r border-slate-200`}>Día</th>
               {COLS.map(([k, l]) => <th key={k} onClick={() => ordenar(k)} title={k === 'mtto' ? 'Mantenimiento: proyección anual ÷ 12' : k === 'parqueadero' ? 'Parqueadero' : undefined} className={`${th} text-right hidden xl:table-cell`}>{l}{flecha(k)}</th>)}
             </tr>
@@ -125,7 +126,7 @@ export default function Gastos() {
                     </td>
                     <td className="px-2 py-2.5 text-slate-600 whitespace-nowrap">{f.ciudad || '—'}</td>
                     <td className="px-2 py-2.5 text-slate-600 hidden md:table-cell max-w-56 truncate" title={g?.linea}>{referencia(g?.linea) || f.modelo || '—'}</td>
-                    <td className="px-2 py-2.5 text-right font-bold text-slate-900 bg-emerald-50/50 whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right font-bold text-petroleo-900 bg-petroleo-50/60 whitespace-nowrap">
                       {g ? pesos(totalMes(g)) : <span className="text-xs font-normal text-amber-700">Sin datos</span>}
                     </td>
                     <td className="px-2 py-2.5 text-right text-slate-600 hidden sm:table-cell border-r border-slate-200">{g ? pesos(totalDia(g)) : ''}</td>
@@ -153,7 +154,7 @@ export default function Gastos() {
               <td className="px-2 py-2.5 sticky left-0 z-10 bg-slate-50 whitespace-nowrap">Total ({conGastos.length})</td>
               <td />
               <td className="hidden md:table-cell" />
-              <td className="px-2 py-2.5 text-right bg-emerald-100/60 whitespace-nowrap">{pesos(sumaMes)}</td>
+              <td className="px-2 py-2.5 text-right bg-petroleo-100/60 whitespace-nowrap">{pesos(sumaMes)}</td>
               <td className="px-2 py-2.5 text-right hidden sm:table-cell border-r border-slate-200">{pesos(sumaMes / 30)}</td>
               {COLS.map(([k, , fn]) => <td key={k} className="px-2 py-2.5 text-right hidden xl:table-cell">{pesos(suma(fn))}</td>)}
             </tr>
@@ -162,22 +163,22 @@ export default function Gastos() {
       </div>
       {(izq || der) && visible && (
         // Botones flotantes para moverse a los lados de la tabla sin bajar hasta su barra de desplazamiento.
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-slate-900/90 text-white rounded-full p-1 shadow-lg">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-petroleo-900/90 text-white rounded-full p-1 shadow-elevada">
           <button onClick={() => mover(-1)} disabled={!izq} aria-label="Ver columnas de la izquierda"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-lg hover:bg-white/15 disabled:opacity-30">◀</button>
+            className="w-10 h-10 rounded-full flex items-center justify-center text-lg hover:bg-white/15 disabled:opacity-30"><CaretLeft weight="bold" className="w-5 h-5" /></button>
           <button onClick={() => mover(1)} disabled={!der} aria-label="Ver columnas de la derecha"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-lg hover:bg-white/15 disabled:opacity-30">▶</button>
+            className="w-10 h-10 rounded-full flex items-center justify-center text-lg hover:bg-white/15 disabled:opacity-30"><CaretRight weight="bold" className="w-5 h-5" /></button>
         </div>
       )}
-      <p className="text-[11px] text-slate-400 mt-2 xl:hidden">Toca una fila para ver el detalle de sus gastos.</p>
+      <p className="text-xs text-slate-500 mt-2 xl:hidden">Toca una fila para ver el detalle de sus gastos.</p>
 
       {fueraDeFlota.length > 0 && (
         <div className="mt-6">
-          <button onClick={() => setVerFuera((v) => !v)} className="text-xs font-bold text-slate-600 hover:text-slate-900">
-            {verFuera ? '▲' : '▼'} {fueraDeFlota.length} placa(s) del Excel que no están en la flota de la app
+          <button onClick={() => setVerFuera((v) => !v)} className="text-[13px] font-semibold text-petroleo-700 hover:text-petroleo-900">
+            <CaretDown weight="bold" className={`inline w-3.5 h-3.5 mr-1 -mt-0.5 transition-transform ${verFuera ? 'rotate-180' : ''}`} aria-hidden="true" />{fueraDeFlota.length} placa(s) del Excel que no están en la flota de la app
           </button>
           {verFuera && (
-            <div className="mt-2 bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <div className="mt-2 panel overflow-x-auto">
               <table className="w-full text-[13px] tabular-nums">
                 <tbody>
                   {fueraDeFlota.map((g) => (
@@ -194,7 +195,7 @@ export default function Gastos() {
         </div>
       )}
 
-      <p className="text-[11px] text-slate-400 mt-6">
+      <p className="text-xs leading-relaxed text-slate-500 mt-6 max-w-4xl">
         Total mes = póliza + SOAT + RTM + impuesto + parqueadero + mantenimiento (proyección anual ÷ 12) + otros, igual que el Excel.
         No incluye la depreciación (0,5 % mensual del valor del activo; para toda la flota serían $ {pesos(suma(depreciacionMes))} al mes) ni las movilizaciones.
       </p>
@@ -225,9 +226,9 @@ function useDesplazamiento() {
 
 function Resumen({ label, valor, fuerte }) {
   return (
-    <div className={`rounded-lg border px-3 py-1.5 ${fuerte ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}`}>
-      <p className="text-[10px] font-bold uppercase text-slate-500">{label}</p>
-      <p className={`font-black ${fuerte ? 'text-emerald-800' : 'text-slate-800'}`}>{valor}</p>
+    <div className="px-4 py-2.5">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className={`text-[17px] font-extrabold tabular-nums whitespace-nowrap ${fuerte ? 'text-petroleo-800' : 'text-slate-700'}`}>{valor}</p>
     </div>
   )
 }

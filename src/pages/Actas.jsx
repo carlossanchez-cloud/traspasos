@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../lib/AuthProvider'
 import { Icon } from '../lib/icons'
+import { Plus } from '@phosphor-icons/react'
+import { Encabezado } from '../components/ui'
+import { Icono } from '../components/Icono'
 import { formatDate, formatKM, todayISO } from '../lib/format'
 import { guardarPdf } from '../lib/pdf'
 import { useToast } from '../lib/useToast'
@@ -246,31 +249,30 @@ export default function Actas() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-black text-slate-800">Actas del vehículo</h1>
-          <p className="text-sm text-slate-500">Entregado al cliente y recibido por Rentandes.</p>
-        </div>
+    <div className="max-w-4xl">
+      <Encabezado icono="actas" titulo="Actas del vehículo" descripcion="Entregado al cliente y recibido por Rentandes.">
         {puedeEditar && (
-          <button onClick={() => openCreate()} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">
-            <Icon name="Plus" className="w-4 h-4" /> Nueva acta
+          <button onClick={() => openCreate()} className="btn-primario">
+            <Plus weight="bold" className="w-4 h-4" aria-hidden="true" /> Nueva acta
           </button>
         )}
-      </div>
+      </Encabezado>
 
       {!loading && incompletas.total > 0 && (
-        <section aria-label="Actas incompletas" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-          <div className="flex items-center gap-2">
-            <span className="min-w-6 h-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-black grid place-items-center">{incompletas.total}</span>
-            <h2 className="text-sm font-black text-slate-800">Actas incompletas</h2>
+        <section aria-label="Actas incompletas" className="panel mb-6 overflow-hidden">
+          <div className="px-5 py-4 bg-amber-50/80 border-b border-amber-100">
+            <div className="flex items-center gap-2.5">
+              <span className="min-w-6 h-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold grid place-items-center tabular-nums">{incompletas.total}</span>
+              <h2 className="text-[15px] font-bold text-petroleo-800">Actas incompletas</h2>
+            </div>
+            <p className="text-[13px] text-slate-600 mt-1">Para hacerles seguimiento: entregas de vehículos ya asignados que falta llenar y actas que el cliente todavía no firma.</p>
           </div>
-          <p className="text-xs text-slate-600 mt-1 mb-3">Para hacerles seguimiento: entregas de vehículos ya asignados que falta llenar y actas que el cliente todavía no firma.</p>
-          {incompletas.porHacer.length > 0 && <>
-            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Falta llenar el acta de entrega ({incompletas.porHacer.length})</p>
-            <div className="flex flex-col gap-2 mb-3">
+          <div className="px-5 py-4 space-y-4">
+          {incompletas.porHacer.length > 0 && <div>
+            <p className="subtitulo mb-2">Falta llenar el acta de entrega ({incompletas.porHacer.length})</p>
+            <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200">
               {incompletas.porHacer.map((v) => (
-                <div key={v.placa} className="bg-white border-2 border-dashed border-amber-300 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div key={v.placa} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-slate-800 text-sm">
                       <span className="font-mono">{v.placa}</span> · {v.cliente || 'Cliente sin nombre'}
@@ -280,7 +282,7 @@ export default function Actas() {
                     </p>
                   </div>
                   {puedeEditar ? (
-                    <button onClick={() => llenarEntrega(v)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">
+                    <button onClick={() => llenarEntrega(v)} className="btn-primario btn-sm shrink-0">
                       Llenar acta de entrega
                     </button>
                   ) : (
@@ -289,12 +291,12 @@ export default function Actas() {
                 </div>
               ))}
             </div>
-          </>}
-          {incompletas.sinFirma.length > 0 && <>
-            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Falta la firma del cliente ({incompletas.sinFirma.length})</p>
-            <div className="flex flex-col gap-2">
+          </div>}
+          {incompletas.sinFirma.length > 0 && <div>
+            <p className="subtitulo mb-2">Falta la firma del cliente ({incompletas.sinFirma.length})</p>
+            <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200">
               {incompletas.sinFirma.map((a) => (
-                <div key={a.id} className="bg-white border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div key={a.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <button onClick={() => setViewing(a)} className="text-left min-w-0">
                     <p className="font-bold text-slate-800 text-sm">
                       <span className="font-mono">{a.placa}</span> · {tipoActa(a)} · {a.cliente}
@@ -304,22 +306,27 @@ export default function Actas() {
                     </p>
                   </button>
                   <div className="shrink-0 flex gap-2">
-                    <button onClick={() => setViewing(a)} className="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Ver</button>
+                    <button onClick={() => setViewing(a)} className="btn-secundario btn-sm">Ver</button>
                     {puedeEditar && (
-                      <button onClick={() => setCompartiendo(a)} className="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">Enviar para firma</button>
+                      <button onClick={() => setCompartiendo(a)} className="btn-primario btn-sm">Enviar para firma</button>
                     )}
                   </div>
                 </div>
               ))}
             </div>
-          </>}
+          </div>}
+          </div>
         </section>
       )}
 
       {loading ? (
         <Spinner label="Cargando actas..." />
       ) : todasActas.length === 0 ? (
-        <p className="text-sm text-slate-400 py-10 text-center">Sin actas registradas todavía.</p>
+        <div className="panel px-6 py-12 text-center">
+          <Icono nombre="actas" className="w-10 h-10 mx-auto text-petroleo-700" />
+          <p className="mt-3 text-[15px] font-bold text-petroleo-800">Sin actas registradas todavía.</p>
+          {puedeEditar && <p className="mt-1 text-sm text-slate-600">Las actas de entrega se crean desde un vehículo asignado o con <strong className="text-petroleo-800">Nueva acta</strong>.</p>}
+        </div>
       ) : (
         <ListaCiclos actas={actas} eliminadas={eliminadas} filtro={filtro} setFiltro={setFiltro}
           onVer={setViewing} onEnviar={puedeEditar ? setCompartiendo : null}
@@ -358,7 +365,7 @@ export default function Actas() {
           </div>
 
           <div className="mt-4">
-            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Checklist</p>
+            <p className="subtitulo mb-2">Checklist</p>
             {form.tipo === 'Entrega' && baseEstado && (
               <p className="text-xs rounded-lg px-3 py-2 mb-2 bg-sky-50 text-sky-800 border border-sky-200">
                 Arranca con el <strong>estado actual</strong> del vehículo del {formatDate(baseEstado.slice(0, 10))} (Ficha). Confirma o corrige lo que cambió.
@@ -368,13 +375,13 @@ export default function Actas() {
           </div>
 
           <div className="mt-4">
-            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Fotos del recorrido (obligatorias)</p>
+            <p className="subtitulo mb-2">Fotos del recorrido (obligatorias)</p>
             <FotoRecorrido fotos={fotosRecorrido} setFotos={setFotosRecorrido} onError={(msg) => notify(msg, 'error')} />
           </div>
 
           {novedadesConFoto(checklist).length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-bold text-slate-500 uppercase mb-2">Fotos de las novedades (obligatorias)</p>
+              <p className="subtitulo mb-2">Fotos de las novedades (obligatorias)</p>
               <div className="flex flex-col gap-2">
                 {novedadesConFoto(checklist).map((n) => {
                   const file = fotosNovedad[n.key]
@@ -396,11 +403,11 @@ export default function Actas() {
           )}
 
           <div className="mt-4">
-            <p className="text-xs font-bold text-slate-500 uppercase mb-2">Fotos adicionales (opcional, max 8MB c/u)</p>
+            <p className="subtitulo mb-2">Fotos adicionales (opcional, max 8MB c/u)</p>
             <PhotoPicker fotos={fotos} onChange={setFotos} onError={(msg) => notify(msg, 'error')} />
           </div>
           <div className="mt-4">
-            <p className="text-xs font-bold text-slate-500 uppercase mb-1">Firma del gestor de flota</p>
+            <p className="subtitulo mb-1">Firma del gestor de flota</p>
             <SignaturePad onChange={setFirma} />
           </div>
           <div className="mt-2">
@@ -408,7 +415,7 @@ export default function Actas() {
           </div>
 
           <div className="flex justify-end mt-5 pt-4 border-t border-slate-100">
-            <button onClick={guardar} disabled={saving} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+            <button onClick={guardar} disabled={saving} className="btn-primario">
               {saving && <ButtonSpinner />}
               {saving ? 'Guardando...' : 'Guardar acta'}
             </button>
@@ -430,7 +437,7 @@ export default function Actas() {
             <Row label="Kilometraje" value={viewing.kilometraje ? formatKM(viewing.kilometraje) : '-'} />
             <Row label="Combustible" value={viewing.nivel_combustible} />
             <div className="mt-4">
-              <p className="text-xs font-bold text-slate-500 uppercase mb-2">Checklist</p>
+              <p className="subtitulo mb-2">Checklist</p>
               <ChecklistView checklist={viewing.checklist} />
             </div>
             {viewing.observaciones && (
@@ -438,7 +445,7 @@ export default function Actas() {
             )}
             {viewing.bloqueada && (
               <div className="mt-4 pt-4 border-t border-slate-100">
-                <p className="text-xs font-bold text-slate-500 uppercase mb-1">Firmado por el cliente</p>
+                <p className="subtitulo mb-1">Firmado por el cliente</p>
                 <Row label="Nombre" value={viewing.nombre_cliente || '-'} />
                 {viewing.observaciones_cliente && <p className="text-sm text-slate-600 mt-1">{viewing.observaciones_cliente}</p>}
               </div>
@@ -461,7 +468,7 @@ export default function Actas() {
                 <Icon name="Trash2" className="w-4 h-4" /> Eliminar acta
               </button>
             ) : <span />}
-            <button onClick={downloadPDF} disabled={exporting} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg disabled:opacity-50">
+            <button onClick={downloadPDF} disabled={exporting} className="btn-primario">
               {exporting ? <ButtonSpinner /> : <Icon name="Download" className="w-4 h-4" />}
               {exporting ? 'Generando...' : 'Descargar PDF'}
             </button>
@@ -482,8 +489,8 @@ export default function Actas() {
             </Field>
           </div>
           <div className="flex justify-end gap-2 mt-4">
-            <button onClick={() => setEliminando(null)} disabled={eliminando.enviando} className="text-sm font-bold px-4 py-2 rounded-lg border border-slate-300 text-slate-700">Cancelar</button>
-            <button onClick={eliminar} disabled={eliminando.enviando} className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold px-4 py-2 rounded-lg disabled:opacity-50">
+            <button onClick={() => setEliminando(null)} disabled={eliminando.enviando} className="btn-secundario">Cancelar</button>
+            <button onClick={eliminar} disabled={eliminando.enviando} className="btn-peligro">
               {eliminando.enviando && <ButtonSpinner />} Eliminar acta
             </button>
           </div>
@@ -579,7 +586,7 @@ function ListaCiclos({ actas, eliminadas, filtro, setFiltro, onVer, onEnviar, on
             ) : onRecibir && (
               <div className="border-t border-slate-100 px-4 py-3 flex justify-end">
                 <button onClick={() => onRecibir(entrega)}
-                  className="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+                  className="btn-secundario btn-sm">
                   + Crear acta recibido por Rentandes
                 </button>
               </div>
@@ -589,7 +596,7 @@ function ListaCiclos({ actas, eliminadas, filtro, setFiltro, onVer, onEnviar, on
       </div>
       {filtro === 'todas' && sueltas.length > 0 && (
         <div className="mt-6">
-          <p className="text-xs font-bold text-slate-500 uppercase mb-2">Recibidos por Rentandes sin acta entregado al cliente en la app ({sueltas.length})</p>
+          <p className="subtitulo mb-2">Recibidos por Rentandes sin acta entregado al cliente en la app ({sueltas.length})</p>
           <div className="flex flex-col gap-2">
             {sueltas.map((r) => (
               <div key={r.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden"><FilaActa acta={r} onVer={onVer} onEnviar={onEnviar} onEliminar={elim(r)} conPlaca /></div>
@@ -641,7 +648,7 @@ function FilaActa({ acta, onVer, onEnviar, onEliminar, conPlaca }) {
         </button>
       ) : onEnviar ? (
         <button onClick={() => onEnviar(acta)}
-          className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">
+          className="btn-primario btn-sm shrink-0">
           Enviar para firma del cliente
         </button>
       ) : (
@@ -668,7 +675,7 @@ function EnviarFirma({ acta, notify }) {
   const btn = 'flex-1 text-center text-sm font-bold px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
   return (
     <div>
-      <p className="text-xs font-bold text-slate-500 uppercase mb-2">Enviar para firma del cliente</p>
+      <p className="subtitulo mb-2">Enviar para firma del cliente</p>
       <p className="text-xs text-slate-500 mb-3">
         El cliente abre este enlace sin iniciar sesión, ve el acta con todas las fotos (sin poder editarla) y solo
         agrega su nombre, observaciones, fotos si quiere, y su firma.
@@ -689,6 +696,6 @@ function EnviarFirma({ acta, notify }) {
   )
 }
 
-function Field({ label, children }) { return <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{label}{children}</label> }
-const inputCls = 'w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500'
+function Field({ label, children }) { return <label className="block text-[13px] font-semibold text-slate-700 mb-1">{label}{children}</label> }
+const inputCls = 'campo mt-1 font-normal'
 

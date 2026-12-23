@@ -9,7 +9,7 @@ function MonthlyBar({ data }) {
   const max = Math.max(1, ...data.map((d) => d.n))
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4">
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Préstamos por mes (últimos 6 meses)</p>
+      <p className="subtitulo mb-3">Préstamos por mes (últimos 6 meses)</p>
       <div className="flex items-end gap-2 h-24">
         {data.map(({ label, n }) => (
           <div key={label} className="flex-1 flex flex-col items-center gap-1" title={`${label}: ${n}`}>
@@ -32,7 +32,7 @@ function EstadoHistorialBar({ rows }) {
   ]
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4">
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">Préstamos por estado</p>
+      <p className="subtitulo mb-3">Préstamos por estado</p>
       <div className="flex h-7 w-full rounded-full overflow-hidden bg-slate-100 gap-0.5">
         {segmentos.map(({ label, n, fill }) => n > 0 && (
           <div key={label} title={`${label}: ${n}`} className={`${fill} h-full`} style={{ width: `${(n / total) * 100}%` }} />

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../lib/AuthProvider'
-import { Icon } from '../lib/icons'
+import { Plus } from '@phosphor-icons/react'
+import { Encabezado } from '../components/ui'
 import { ROLES, rolLabel } from '../lib/roles'
 import { useToast } from '../lib/useToast'
 import Toast from '../components/Toast'
@@ -50,52 +51,54 @@ export default function Admin() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl font-black text-slate-800 mb-1">Administrador</h1>
-      <p className="text-sm text-slate-500 mb-6">Configuración general de la plataforma.</p>
+    <div className="max-w-3xl">
+      <Encabezado icono="admin" titulo="Administrador" descripcion="Configuración general de la plataforma." />
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4">
-        <h2 className="text-sm font-black text-slate-500 uppercase mb-3">Ciudades</h2>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {ciudades.map((c) => <span key={c} className="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">{c}</span>)}
+      <section className="panel p-6 mb-5">
+        <h2 className="text-[15px] font-bold text-petroleo-800 mb-3">Ciudades</h2>
+        <div className="flex flex-wrap gap-2 mb-4">
+          {ciudades.map((c) => <span key={c} className="text-[13px] font-semibold bg-petroleo-50 text-petroleo-800 border border-petroleo-100 px-3 py-1 rounded-full">{c}</span>)}
         </div>
         <div className="flex gap-2">
           <input value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && agregar()}
-            placeholder="Nombre de la nueva ciudad" className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" />
-          <button onClick={agregar} className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">
-            <Icon name="Plus" className="w-4 h-4" /> Agregar
+            placeholder="Nombre de la nueva ciudad" aria-label="Nombre de la nueva ciudad" className="campo flex-1" />
+          <button onClick={agregar} className="btn-primario">
+            <Plus weight="bold" className="w-4 h-4" aria-hidden="true" /> Agregar
           </button>
         </div>
-      </div>
+      </section>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <h2 className="text-sm font-black text-slate-500 uppercase mb-3">Usuarios y roles</h2>
-        <p className="text-xs text-slate-400 mb-2">Solo entra quien tenga correo @rentandes.com. Aparecen aquí en cuanto inician sesión por primera vez, como <strong>Lector</strong>.</p>
-        <ul className="text-xs text-slate-500 mb-3 flex flex-col gap-0.5">
-          {ROLES.map((r) => <li key={r.key}><strong>{r.label}:</strong> {r.ayuda}</li>)}
+      <section className="panel p-6">
+        <h2 className="text-[15px] font-bold text-petroleo-800 mb-1">Usuarios y roles</h2>
+        <p className="text-[13px] text-slate-600 mb-3">Solo entra quien tenga correo @rentandes.com. Aparecen aquí en cuanto inician sesión por primera vez, como <strong className="text-petroleo-800">Lector</strong>.</p>
+        <ul className="text-[13px] text-slate-600 mb-4 flex flex-col gap-1">
+          {ROLES.map((r) => <li key={r.key}><strong className="text-slate-800">{r.label}:</strong> {r.ayuda}</li>)}
         </ul>
         {loading ? (
           <Spinner label="Cargando usuarios..." className="py-6" />
         ) : usuarios.length === 0 ? (
-          <p className="text-sm text-slate-400">Todavía nadie más ha iniciado sesión.</p>
+          <p className="text-sm text-slate-500">Todavía nadie más ha iniciado sesión.</p>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200">
             {usuarios.map((u) => (
-              <div key={u.id} className="flex items-center justify-between p-2.5 border border-slate-100 rounded-lg">
-                <div>
-                  <p className="text-sm font-medium text-slate-700">{u.email}{u.id === profile.id && <span className="text-slate-400 font-normal"> (tú)</span>}</p>
-                  <p className="text-[11px] text-slate-400">{u.full_name || 'sin nombre'}</p>
+              <div key={u.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="grid place-items-center shrink-0 w-9 h-9 rounded-full bg-petroleo-50 text-petroleo-700 text-xs font-bold uppercase" aria-hidden="true">{(u.full_name || u.email).slice(0, 2)}</span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 truncate">{u.email}{u.id === profile.id && <span className="text-slate-500 font-normal"> (tú)</span>}</p>
+                    <p className="text-xs text-slate-500">{u.full_name || 'sin nombre'}</p>
+                  </div>
                 </div>
                 <select value={u.role} onChange={(e) => cambiarRol(u, e.target.value)} disabled={u.id === profile.id}
                   title={u.id === profile.id ? 'No puedes cambiar tu propio rol' : 'Cambiar rol'}
-                  className={`text-xs font-bold px-2 py-1.5 rounded-lg border disabled:opacity-60 disabled:cursor-not-allowed ${u.role === 'admin' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : u.role === 'gestor' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                  className={`campo h-9 w-auto text-[13px] font-semibold disabled:opacity-60 ${u.role === 'admin' ? 'text-emerald-800' : u.role === 'gestor' ? 'text-sky-800' : 'text-slate-700'}`}>
                   {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
                 </select>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       <CompletarProcesos notify={notify} />
 

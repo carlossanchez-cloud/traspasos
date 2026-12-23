@@ -45,8 +45,8 @@ export default function CompletarProcesos({ notify }) {
   const trabajando = estado && estado !== 'revisando'
 
   return (
-    <div className="bg-white border border-amber-200 rounded-xl p-5 mt-4">
-      <h2 className="text-sm font-black text-amber-800 uppercase mb-1">Datos de prueba: completar procesos pendientes</h2>
+    <section className="panel p-6 mt-5">
+      <h2 className="text-[15px] font-bold text-petroleo-800 mb-1">Datos de prueba: completar procesos pendientes</h2>
       <p className="text-xs text-slate-500 mb-3">
         Termina lo que quedó a medias, como si el cliente hubiera firmado, para que ningún vehículo quede en proceso y
         se puedan probar los flujos completos. Las actas que se crean o se firman dicen que son automáticas (sin fotos).
@@ -54,7 +54,7 @@ export default function CompletarProcesos({ notify }) {
       </p>
 
       {!plan && !trabajando && (
-        <button onClick={revisar} disabled={!!estado} className="flex items-center gap-1.5 text-sm font-bold px-4 py-2 rounded-lg border border-amber-300 text-amber-800 hover:bg-amber-50 disabled:opacity-60">
+        <button onClick={revisar} disabled={!!estado} className="btn-secundario">
           {estado === 'revisando' && <ButtonSpinner />} Revisar qué falta
         </button>
       )}
@@ -71,8 +71,8 @@ export default function CompletarProcesos({ notify }) {
             {linea(plan.crearRecibido.length, 'vehículo(s) ya devueltos, disponibles o en taller con una entrega sin cerrar → se cierra con un recibido automático', plan.crearRecibido.map((x) => x.vehiculo.placa).join(', '))}
           </ul>
           <div className="flex justify-end gap-2">
-            <button onClick={() => setPlan(null)} className="text-sm font-bold px-3 py-2 rounded-lg border border-slate-300 text-slate-700">Cancelar</button>
-            <button onClick={completar} className="text-sm font-bold px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white">Completar todo</button>
+            <button onClick={() => setPlan(null)} className="btn-secundario">Cancelar</button>
+            <button onClick={completar} className="btn-primario">Completar todo</button>
           </div>
         </>
       ))}
@@ -96,6 +96,6 @@ export default function CompletarProcesos({ notify }) {
           )}
         </div>
       )}
-    </div>
+    </section>
   )
 }

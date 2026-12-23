@@ -67,14 +67,14 @@ await paso('Flota: Nuevo vehículo se guarda', async () => {
   await p.getByRole('button', { name: /Nuevo vehículo/ }).click()
   await p.getByLabel('Placa').fill('PRB123')
   await p.getByLabel('Modelo').fill('RENAULT DUSTER 1.3')
-  await p.getByLabel('Ciudad').selectOption('Pereira')
+  await p.getByRole('dialog').getByLabel('Ciudad').selectOption('Pereira')
   await p.getByRole('button', { name: 'Guardar', exact: true }).click()
   await p.getByText('PRB123').first().waitFor()
   ok(veh('PRB123'), 'no se guardó en la base')
 })
 await paso('Flota: editar vehículo (cambiar a Taller) se guarda', async () => {
   await tarjeta('PRB123').click()
-  await p.getByLabel('Estado').selectOption('Taller')
+  await p.getByRole('dialog').getByLabel('Estado').selectOption('Taller')
   await p.getByRole('button', { name: 'Guardar', exact: true }).click()
   await p.waitForTimeout(800)
   ok(veh('PRB123').estado === 'Taller', `estado quedó ${veh('PRB123').estado}`)
@@ -127,10 +127,10 @@ await paso('Solicitar: envía la solicitud y sube el número rojo', async () => 
 // ================= ASIGNACIONES =================
 await paso('Asignaciones: pestañas y 4 pendientes', async () => {
   await ir('/asignaciones')
-  await p.getByRole('button', { name: /Pendientes por asignar \(4\)/ }).waitFor()
+  await p.getByRole('button', { name: /Pendientes por asignar\s*4/ }).waitFor()
 })
 await paso('Asignaciones: Ver y asignar muestra la solicitud completa y días requeridos', async () => {
-  await p.locator('div.p-4.flex').filter({ hasText: /Bavaria/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('listitem').filter({ hasText: /Bavaria/ }).getByRole('button', { name: /Ver y asignar/ }).click()
   await p.getByText('Días requeridos').waitFor()
   await p.getByText('Platón descubierto').last().waitFor()
 })
@@ -143,7 +143,7 @@ await paso('Asignaciones: asignar LQS688 → En proceso de entrega', async () =>
   await p.getByRole('link', { name: /^Actas/ }).first().getByText('1').waitFor()
 })
 await paso('Asignaciones: sin carros en la ciudad → arrendamiento tercerizado', async () => {
-  await p.locator('div.p-4.flex').filter({ hasText: /Colgate/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('listitem').filter({ hasText: /Colgate/ }).getByRole('button', { name: /Ver y asignar/ }).click()
   await p.getByRole('button', { name: /Arrendamiento tercerizado/ }).click()
   await p.getByPlaceholder('Ej.: Localiza, 4WD').fill('Localiza')
   await p.getByPlaceholder('Ej.: 180000').fill('180000')
@@ -153,7 +153,7 @@ await paso('Asignaciones: sin carros en la ciudad → arrendamiento tercerizado'
   ok(db.solicitudes.find((s) => s.cliente_empresa === 'Colgate').tercerizado, 'no quedó tercerizada')
 })
 await paso('Asignaciones: sin carros en la ciudad → lista de disponibles en otras ciudades', async () => {
-  await p.locator('div.p-4.flex').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('listitem').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
   await p.getByRole('button', { name: /Asignar un vehículo disponible de otra ciudad \(1\)/ }).click()
   await p.getByText('Disponibles en otras ciudades').waitFor()
   await p.locator('label').filter({ hasText: 'LHV966' }).filter({ hasText: 'Bogotá' }).click()
@@ -163,7 +163,7 @@ await paso('Asignaciones: sin carros en la ciudad → lista de disponibles en ot
   await p.keyboard.press('Escape')
 })
 await paso('Asignaciones: cancelar una solicitud con motivo', async () => {
-  await p.locator('div.p-4.flex').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
+  await p.getByRole('listitem').filter({ hasText: /Comapan/ }).getByRole('button', { name: /Ver y asignar/ }).click()
   await p.getByRole('button', { name: 'Cancelar solicitud', exact: true }).click()
   await p.getByRole('button', { name: /Confirmar cancelación/ }).click()
   await toast(/motivo/)
@@ -174,7 +174,7 @@ await paso('Asignaciones: cancelar una solicitud con motivo', async () => {
 })
 await paso('Asignaciones: Completadas → Ver → compartir y Descargar PDF', async () => {
   await p.getByRole('button', { name: /Completadas/ }).click()
-  await p.locator('div.p-4.flex').filter({ hasText: /Bavaria/ }).getByRole('button', { name: 'Ver', exact: true }).click()
+  await p.getByRole('listitem').filter({ hasText: /Bavaria/ }).getByRole('button', { name: 'Ver', exact: true }).click()
   await p.getByText('Vehículo asignado').first().waitFor()
   ok(await p.getByRole('link', { name: 'WhatsApp' }).isVisible(), 'no hay botón WhatsApp')
   const f = await descarga(p.getByRole('button', { name: /Descargar PDF/ }))
@@ -183,7 +183,7 @@ await paso('Asignaciones: Completadas → Ver → compartir y Descargar PDF', as
 })
 await paso('Asignaciones: pestaña Canceladas', async () => {
   await ir('/asignaciones')
-  await p.getByRole('button', { name: /Canceladas \(1\)/ }).click()
+  await p.getByRole('button', { name: /Canceladas\s*1/ }).click()
   await p.getByText(/El cliente ya no lo necesita/).waitFor()
 })
 
@@ -210,7 +210,7 @@ await paso('Actas: el carro asignado aparece en "Actas incompletas" → falta ll
 await paso('Actas: Llenar acta de entrega abre el formulario con placa y cliente', async () => {
   await p.getByRole('button', { name: /Llenar acta de entrega/ }).click()
   await p.getByText('Nueva acta: Entregado al cliente').waitFor()
-  ok(await p.getByLabel('Cliente').inputValue() === 'Bavaria', 'cliente no prellenado')
+  ok(await p.getByLabel('Cliente', { exact: true }).inputValue() === 'Bavaria', 'cliente no prellenado')
 })
 await paso('Actas: no guarda sin fotos del recorrido', async () => {
   await p.getByRole('button', { name: /Guardar acta/ }).click()
@@ -278,7 +278,7 @@ await paso('Actas: nueva entrega arranca con el estado actual (LHV966)', async (
   await p.getByText(/Arranca con el estado actual/).waitFor()
 })
 await paso('Actas: acta sin firma → Enviar para firma (WhatsApp/Gmail) y Eliminar con motivo', async () => {
-  await p.getByLabel('Cliente').fill('Cliente borrar')
+  await p.getByLabel('Cliente', { exact: true }).fill('Cliente borrar')
   await llenarActa(true)
   await p.getByRole('button', { name: /Guardar acta/ }).click()
   await toast(/Acta guardada|Falta la foto/)

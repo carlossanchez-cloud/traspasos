@@ -14,7 +14,7 @@ const iniciales = (t) => t.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) 
 // En el menú principal muestra los módulos; dentro de un módulo, el emblema del módulo y sus pantallas.
 // `pendientes` ({ solicitudes, actas }, los números rojos): si quien lo usa ya los contó, se pasan para no
 // consultarlos dos veces.
-export default function Marco({ children, fondo = 'bg-slate-50', className = 'p-4 md:p-8', pendientes: pendientesDados }) {
+export default function Marco({ children, fondo = 'bg-lienzo', className = 'p-4 md:p-8', pendientes: pendientesDados }) {
   const { profile, isAdmin, signOut } = useAuth()
   const contados = usePendientes(isAdmin, pendientesDados === undefined)
   const pendientes = pendientesDados ?? contados
