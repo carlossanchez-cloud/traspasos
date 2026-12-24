@@ -411,8 +411,12 @@ await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total 
     ['Servicio / Arreglo bomper delantero', '1', '300.000', '19', '57.000', '357.000'], ['TOTAL', '', '', '', '', '458.150']]
     .forEach((f, i) => { const y = 34 + i * 8; [14, 100, 115, 140, 155, 180].forEach((x, j) => doc.text(f[j], x, y)) })
   const cotizacion = { name: 'cotizacion.pdf', mimeType: 'application/pdf', buffer: Buffer.from(doc.output('arraybuffer')) }
+  // Portada del tipo: dos caminos, crear informe o ver el historial.
   await ir('/recobros/mantenimientos-correctivos')
   await p.getByRole('heading', { level: 1, name: 'Recobro por mantenimientos correctivos no incluidos' }).waitFor()
+  await p.getByText('Todavía no hay informes guardados').waitFor()
+  await p.getByRole('link', { name: /Crear informe de recobro/ }).click()
+  await p.getByRole('button', { name: 'Empezar otro informe' }).waitFor()
   await p.locator('input[type=file][accept="application/pdf"]').setInputFiles(cotizacion)
   await p.getByText(/Leí el PDF sin IA: 2 líneas/).waitFor({ timeout: 20000 })
   ok(await p.getByLabel('Placa').inputValue() === 'FRT482', 'no tomó la placa de la cotización')
@@ -431,8 +435,61 @@ await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total 
   await p.getByLabel('Horas del gestor, línea 1').fill('2')
   await p.getByText('$181.878').waitFor() // (85.000 + 2 × 30.251) × 1,25
   ok(/\.pdf$/.test(await descarga(p.getByRole('button', { name: 'Descargar PDF membreteado' }))), 'no descargó el PDF')
+  // Al descargar el PDF queda guardado en el historial (datos + PDF)
+  await p.getByText(/guardado en el historial como el informe N\.º 1\./).waitFor({ timeout: 10000 })
+  const r = db.recobro_informes[0]
+  ok(db.recobro_informes.length === 1 && r.tipo === 'correctivos' && r.placa === 'FRT482' && /^correctivos\/.+\.pdf$/.test(r.pdf_path), 'no guardó bien el informe')
+  ok(r.valor_total === 412335, `valor total guardado: ${r.valor_total}`) // solo la línea incluida
+  ok(db.log.some((l) => l.startsWith('POST /storage/v1/object/recobros/correctivos/')), 'no subió el PDF')
   ok(/\.csv$/.test(await descarga(p.getByRole('button', { name: 'Descargar datos (CSV)' }))), 'no descargó el CSV')
   ok(await p.getByRole('navigation', { name: 'Otros recobros' }).isVisible(), 'no se ven los otros recobros')
+})
+await paso('Recobros correctivos: historial con versiones, PDF guardado y corregir', async () => {
+  // Descargar otra vez sin cambios no repite el informe; con un cambio queda como versión 2.
+  await descarga(p.getByRole('button', { name: 'Descargar PDF membreteado' }))
+  await p.getByText(/Ya estaba guardado en el historial como el informe N\.º 1/).waitFor()
+  ok(db.recobro_informes.length === 1, 'repitió el informe sin cambios')
+  await p.getByLabel('Cliente (final)').fill('Bavaria')
+  await descarga(p.getByRole('button', { name: 'Descargar PDF membreteado' }))
+  await p.getByText(/informe N\.º 1, versión 2/).waitFor({ timeout: 10000 })
+  ok(db.recobro_informes.length === 2 && db.recobro_informes[1].informe_id === db.recobro_informes[0].informe_id, 'la versión 2 no quedó en el mismo informe')
+  // Historial: un informe con 2 versiones, de cualquier persona del equipo
+  await p.getByRole('link', { name: 'Ver historial' }).click()
+  await p.getByRole('heading', { level: 1, name: 'Historial de recobros' }).waitFor()
+  db.recobro_informes.push({ ...db.recobro_informes[0], id: 'otro', numero: 9, informe_id: 'otro-informe', placa: 'LQS688', cliente: 'Colgate', creado_por_email: 'gestor@rentandes.com', creado_por_nombre: 'Laura', created_at: '2026-12-01T10:00:00Z' })
+  await ir('/recobros/mantenimientos-correctivos/historial')
+  await p.getByText('2 informes').waitFor()
+  await p.getByRole('button', { name: 'Los míos' }).click()
+  await p.getByText('1 informe', { exact: true }).waitFor()
+  await p.getByRole('button', { name: 'Todos' }).click()
+  await p.getByPlaceholder(/Buscar por placa/).fill('colgate')
+  await p.getByText('1 informe', { exact: true }).waitFor()
+  await p.getByPlaceholder(/Buscar por placa/).fill('')
+  await p.getByRole('button', { name: '2 versiones' }).first().click()
+  await p.getByRole('list', { name: 'Versiones del informe 1' }).waitFor()
+  ok(/_N1_v2\.pdf$/.test(await descarga(p.getByRole('button', { name: 'Descargar el PDF del informe 1' }))), 'no descargó el PDF guardado')
+  // Corregir: abre el informe en el formulario (como el borrador es el mismo informe, no pide confirmar)
+  await p.getByRole('button', { name: 'Abrir el informe 9 para corregirlo' }).click()
+  await p.getByRole('button', { name: /Reemplaza tu borrador/ }).waitFor()
+  await p.getByRole('button', { name: 'Abrir el informe 1 para corregirlo' }).click()
+  await p.waitForURL(/mantenimientos-correctivos\/nuevo$/)
+  ok(await p.getByLabel('Cliente (final)').inputValue() === 'Bavaria', 'no abrió el informe guardado')
+  // La portada cuenta los informes y ofrece continuar el borrador
+  await ir('/recobros/mantenimientos-correctivos')
+  await p.getByText('2 informes guardados').waitFor()
+  await p.getByRole('link', { name: /Continuar informe/ }).waitFor()
+})
+await paso('Recobros: sin el paso SQL 32, avisa y el PDF se descarga igual', async () => {
+  const guardados = db.recobro_informes
+  delete db.recobro_informes
+  try {
+    await ir('/recobros/servicios-adicionales/historial')
+    await p.getByText('El historial todavía no está en la base de datos.').waitFor()
+    await ir('/recobros/mantenimientos-correctivos/nuevo')
+    await p.getByLabel('Placa').fill('ZZZ999')
+    ok(/\.pdf$/.test(await descarga(p.getByRole('button', { name: 'Descargar PDF membreteado' }))), 'no descargó el PDF')
+    await p.getByText(/falta que Carlos prepare la base de datos \(paso 32\)/).waitFor({ timeout: 10000 })
+  } finally { db.recobro_informes = guardados }
 })
 await paso('Menú lateral: todos los enlaces abren', async () => {
   // Las pantallas de Sustitutos salen en el menú lateral cuando se está dentro del módulo.

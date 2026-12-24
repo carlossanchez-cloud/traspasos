@@ -20,6 +20,7 @@ import MenuPrincipal from './pages/MenuPrincipal'
 import RecobrosInicio from './pages/recobros/Inicio'
 import RecobroTipo from './pages/recobros/Tipo'
 import RecobroCorrectivos from './pages/recobros/Correctivos'
+import HistorialRecobros from './pages/recobros/Historial'
 import { TIPOS_RECOBRO } from './lib/recobros'
 import ModuloInicio, { SubmoduloEnConstruccion } from './pages/modulos/ModuloSubmodulos'
 import { MODULO_FLOTA } from './lib/gestionFlota'
@@ -87,7 +88,12 @@ export default function App() {
                 <Route path="/inventario/tecnico" element={<InventarioTecnico />} />
                 <Route path="/inventario/comercial" element={<InventarioComercial />} />
                 <Route path="/recobros" element={<RecobrosInicio />} />
-                {TIPOS_RECOBRO.map(({ id, to }) => <Route key={to} path={to} element={id === 'correctivos' ? <RecobroCorrectivos ruta={to} /> : <RecobroTipo ruta={to} />} />)}
+                {/* Cada tipo: portada con las dos opciones, formulario (solo los que ya funcionan) e historial. */}
+                {TIPOS_RECOBRO.flatMap(({ id, to }) => [
+                  <Route key={to} path={to} element={<RecobroTipo ruta={to} />} />,
+                  <Route key={`${to}/nuevo`} path={`${to}/nuevo`} element={id === 'correctivos' ? <RecobroCorrectivos ruta={to} /> : <Navigate to={to} replace />} />,
+                  <Route key={`${to}/historial`} path={`${to}/historial`} element={<HistorialRecobros ruta={to} />} />,
+                ])}
                 <Route path={MODULO_FLOTA.base} element={<RequireAdmin><ModuloInicio modulo={MODULO_FLOTA} /></RequireAdmin>} />
                 {MODULO_FLOTA.submodulos.map(({ to: ruta }) => (
                   <Route key={ruta} path={ruta} element={<RequireAdmin><SubmoduloEnConstruccion modulo={MODULO_FLOTA} ruta={ruta} /></RequireAdmin>} />

@@ -1,24 +1,36 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowLeft, CheckCircle, CircleNotch, DownloadSimple, FileArrowUp, FileCsv, ImageSquare, Plus, Sparkle, WarningCircle, X,
+  CheckCircle, CircleNotch, DownloadSimple, FileArrowUp, FileCsv, ImageSquare, Plus, Sparkle, WarningCircle, X,
 } from '@phosphor-icons/react'
 import Marco from '../../components/Marco'
 import { Campo, Encabezado } from '../../components/ui'
 import { useNombre } from '../../lib/useNombre'
+import { useAuth } from '../../lib/AuthProvider'
+import { CLAVE_BORRADOR_CORRECTIVOS as CLAVE_BORRADOR, tipoRecobro } from '../../lib/recobros'
 import {
   ACTIVIDADES, CODIGO_FORMATO, COP, DIFICULTADES, SISTEMAS, TIPOS_MANTENIMIENTO, VALOR_HORA_GESTOR,
   adicDesdeDcto, csvInforme, hoyLocal, leerCotizacionSinIA, lineasIncluidas, modeloInforme, netoLinea, nombreArchivo,
   nuevaLinea, parseNum, quitarIvaIncluido, totalesDe,
 } from '../../lib/recobroCorrectivo'
 import { MENSAJE_ERROR_IA, leerCotizacionConIA, redactarConceptoConIA, textoDePdf, tieneTexto } from '../../lib/recobroIA'
-import { MARCO_RECOBRO, OtrosRecobros } from './Tipo'
+import { MARCO_RECOBRO, NavRecobro, OtrosRecobros } from './Tipo'
+import { guardarEnHistorial } from './historialDatos'
 
 // Recobro por mantenimientos correctivos no incluidos (formato GTS-FOR-003): se carga la cotización del taller, la
 // IA (o, sin ella, un lector de texto) llena la tabla, el gestor escoge qué recobrar y descarga el PDF o el CSV.
-// El borrador se guarda en este navegador; las fotos no (pesan demasiado).
+// El borrador se guarda en este navegador; las fotos no (pesan demasiado). Al descargar el PDF, el informe queda
+// en el historial (paso SQL 32); cada informe tiene un informeId y, si se corrige y se descarga otra vez, se guarda
+// como una versión nueva del mismo informe.
 
-const CLAVE_BORRADOR = 'recobro-correctivo-borrador-v1'
+// Identificador del informe (uuid). crypto.randomUUID solo existe en https/localhost: si falta, se arma a mano.
+function nuevoInformeId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
 
 function estadoInicial(nombre = '', correo = '') {
   return {
@@ -26,6 +38,7 @@ function estadoInicial(nombre = '', correo = '') {
     kmAplica: true, km: '', revision: '', novedad: '', sintoma: '', concepto: '',
     gNombre: nombre, gCargo: 'Administrador de flota', gTel: '', gCorreo: correo,
     lineas: [nuevaLinea(), nuevaLinea()],
+    informeId: nuevoInformeId(),
   }
 }
 
@@ -33,17 +46,29 @@ function cargarBorrador(nombre, correo) {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null')
     if (guardado && Array.isArray(guardado.lineas)) {
-      return { ...estadoInicial(nombre, correo), ...guardado, fDilig: hoyLocal(), gNombre: guardado.gNombre || nombre, gCorreo: guardado.gCorreo || correo }
+      return {
+        ...estadoInicial(nombre, correo), ...guardado, fDilig: hoyLocal(), gNombre: guardado.gNombre || nombre, gCorreo: guardado.gCorreo || correo,
+        informeId: guardado.informeId || nuevoInformeId(),
+      }
     }
   } catch { /* borrador dañado: se empieza de cero */ }
   return estadoInicial(nombre, correo)
+}
+
+function guardarBorrador(estado) {
+  try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(estado)) } catch { /* sin espacio: no se guarda */ }
 }
 
 const AVISO_IVA = ' La cotización traía los precios con IVA incluido: se lo quité.'
 const lineaVacia = (l) => !l.descripcion.trim() && !parseNum(l.precio)
 
 export default function RecobroCorrectivos({ ruta }) {
+  const tipo = tipoRecobro(ruta)
+  const enlaceHistorial = { to: `${ruta}/historial`, texto: 'Ver historial' }
   const { nombre, correo } = useNombre()
+  const { puedeEditar } = useAuth()
+  // Lo último que se guardó en el historial desde esta pantalla: si se descarga otra vez sin cambios, no se repite.
+  const ultimoGuardado = useRef(null)
   const [e, setE] = useState(() => cargarBorrador(nombre, correo))
   const [fotos, setFotos] = useState([])
   const [msgCot, setMsgCot] = useState(null)
@@ -53,13 +78,14 @@ export default function RecobroCorrectivos({ ruta }) {
   const [armado, setArmado] = useState(false)
   const temporizador = useRef(null)
 
+  // El borrador se guarda 400 ms después del último cambio y, por si acaso, al salir de la página.
+  const ultimoEstado = useRef(e)
   useEffect(() => {
-    const t = setTimeout(() => {
-      try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(e)) } catch { /* sin espacio: no se guarda */ }
-    }, 400)
+    ultimoEstado.current = e
+    const t = setTimeout(() => guardarBorrador(e), 400)
     return () => clearTimeout(t)
   }, [e])
-  useEffect(() => () => clearTimeout(temporizador.current), [])
+  useEffect(() => () => { clearTimeout(temporizador.current); guardarBorrador(ultimoEstado.current) }, [])
 
   const set = (campo, valor) => setE((x) => ({ ...x, [campo]: valor }))
   const setLinea = (id, cambios) => setE((x) => ({
@@ -157,8 +183,29 @@ export default function RecobroCorrectivos({ ruta }) {
     try {
       const { crearPdfRecobro } = await import('../../lib/recobroPdf')
       const doc = await crearPdfRecobro(m, fotos.map((f) => f.url))
-      doc.save(nombreArchivo(m, 'pdf'))
-      setMsgExp({ tipo: 'ok', texto: `Descargado: ${nombreArchivo(m, 'pdf')}` })
+      const archivo = nombreArchivo(m, 'pdf')
+      doc.save(archivo)
+      // Guardar en el historial: los datos del formulario y el mismo PDF que se descargó.
+      const firma = JSON.stringify({ ...e, fDilig: '' }) + fotos.map((f) => f.id).join()
+      if (!puedeEditar) { setMsgExp({ tipo: 'aviso', texto: `Descargado: ${archivo}. Tu usuario es de solo lectura, así que no se guarda en el historial.` }); return }
+      if (ultimoGuardado.current?.firma === firma) {
+        const u = ultimoGuardado.current
+        setMsgExp({ tipo: 'ok', texto: `Descargado otra vez. Ya estaba guardado en el historial como el informe N.º ${u.numero}${u.version > 1 ? `, versión ${u.version}` : ''}.`, enlace: enlaceHistorial })
+        return
+      }
+      setMsgExp({ tipo: 'cargando', texto: `Descargado: ${archivo}. Guardando en el historial…` })
+      const r = await guardarEnHistorial({
+        tipo: tipo.id, informeId: e.informeId, placa: e.placa, cliente: e.cliente, proveedor: e.proveedor, valorTotal: m.total,
+        datos: e, pdf: doc.output('blob'), autor: { nombre, correo },
+      })
+      if (r.numero) {
+        ultimoGuardado.current = { firma, ...r }
+        setMsgExp({ tipo: 'ok', texto: `Descargado y guardado en el historial como el informe N.º ${r.numero}${r.version > 1 ? `, versión ${r.version}` : ''}.`, enlace: enlaceHistorial })
+      } else if (r.faltaSql) {
+        setMsgExp({ tipo: 'aviso', texto: `Descargado: ${archivo}. Todavía no queda guardado en el historial: falta que Carlos prepare la base de datos (paso 32).` })
+      } else {
+        setMsgExp({ tipo: 'error', texto: `Descargado: ${archivo}, pero no se pudo guardar en el historial (${r.error}). Descárgalo otra vez para reintentar.` })
+      }
     } catch (err) {
       setMsgExp({ tipo: 'error', texto: `No se pudo generar el PDF${err?.message ? `: ${err.message}` : ''}.` })
     } finally {
@@ -187,6 +234,7 @@ export default function RecobroCorrectivos({ ruta }) {
     clearTimeout(temporizador.current)
     setArmado(false)
     setE(estadoInicial(nombre, correo))
+    ultimoGuardado.current = null
     setFotos([])
     setMsgCot(null); setMsgConcepto(null); setMsgExp(null)
     try { localStorage.removeItem(CLAVE_BORRADOR) } catch { /* nada */ }
@@ -200,14 +248,12 @@ export default function RecobroCorrectivos({ ruta }) {
     <Marco className={MARCO_RECOBRO}>
       {/* Más ancha que las demás páginas: en pantallas grandes la tabla de 15 columnas cabe sin desplazarse. */}
       <div className="w-full max-w-[88rem] mx-auto flex-1 flex flex-col">
-        <Link to="/recobros" className="self-start inline-flex items-center gap-1.5 h-9 -ml-2 px-2 mb-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-petroleo-800 hover:bg-white/70 transition-colors">
-          <ArrowLeft weight="bold" className="w-4 h-4" aria-hidden="true" /> Recobros
-        </Link>
+        <NavRecobro t={tipo} />
         <Encabezado icono="correctivos" titulo="Recobro por mantenimientos correctivos no incluidos"
           descripcion="Carga la cotización del taller, escoge qué se le cobra al cliente y descarga el informe membreteado.">
           <span className="hidden sm:inline text-xs font-semibold text-slate-500 tabular-nums">{CODIGO_FORMATO}</span>
           <button type="button" onClick={nuevoInforme} className={armado ? 'btn-peligro btn-sm' : 'btn-secundario btn-sm'}>
-            {armado ? '¿Borrar todo? Clic otra vez' : 'Nuevo informe'}
+            {armado ? '¿Borrar este informe? Clic otra vez' : 'Empezar otro informe'}
           </button>
         </Encabezado>
 
@@ -318,7 +364,8 @@ export default function RecobroCorrectivos({ ruta }) {
           <Bloque n={6} titulo="Totales y descarga">
             <div className="grid gap-6 md:grid-cols-[1fr_22rem] md:items-end">
               <div className="text-[13px] text-slate-500 space-y-1 order-2 md:order-1">
-                <p>El borrador se guarda en este navegador hasta que hagas «Nuevo informe». Las fotos no se guardan: si recargas la página, vuelve a subirlas.</p>
+                <p>Al descargar el PDF, el informe queda guardado en el historial con su PDF. Si lo corriges y lo descargas otra vez, se guarda como una versión nueva.</p>
+                <p>Mientras trabajas, el borrador se guarda en este navegador hasta que hagas «Empezar otro informe». Las fotos no: si recargas la página, vuelve a subirlas.</p>
                 <p>El PDF muestra al cliente el precio y el descuento finales; el % adicional no aparece.</p>
               </div>
               <div className="order-1 md:order-2">
@@ -405,7 +452,10 @@ function Mensaje({ m, enLinea }) {
   return (
     <p role="status" aria-live="polite" className={`flex items-start gap-1.5 text-[13px] font-medium ${color} ${enLinea ? '' : 'mt-2.5'}`}>
       <IconoMsg weight="bold" className={`w-4 h-4 mt-px shrink-0 ${extra}`} aria-hidden="true" />
-      <span className="text-pretty">{m.texto}</span>
+      <span className="text-pretty">
+        {m.texto}
+        {m.enlace && <> <Link to={m.enlace.to} className="font-bold underline underline-offset-2 hover:text-petroleo-800">{m.enlace.texto}</Link></>}
+      </span>
     </p>
   )
 }
@@ -485,7 +535,7 @@ function TablaActividades({ lineas, setLinea, quitarLinea }) {
                 <td className={`px-1 py-2 ${apagado}`}>{num('precio', 'Precio unitario sin IVA')}</td>
                 <td className={`px-1 py-2 ${apagado}`}>{num('dcto', '% descuento', { disabled: l.servAdic })}</td>
                 <td className={`px-1 py-2 ${apagado}`}>
-                  {num('adic', '% adicional base', { disabled: l.servAdic, className: l.adicAuto && !l.servAdic ? 'bg-menta-50 border-menta-300 text-menta-800' : '' })}
+                  {num('adic', '% adicional base', { disabled: l.servAdic, className: l.adicAuto && !l.servAdic ? 'bg-menta-50 border-menta-200 text-menta-700' : '' })}
                 </td>
                 <td className={`px-1 py-2 ${apagado}`}>{num('prorr', '% prorrateo', { disabled: l.servAdic })}</td>
                 <td className={`px-2 py-2 text-center ${apagado}`}>

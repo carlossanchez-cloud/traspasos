@@ -30,7 +30,9 @@ export function nuevaDB() {
     actas: [],
     historial: [{ id: id(), placa: 'LUX232', tipo: 'Asignado', cliente: 'Securitas', admin_flota: 'Laura', fecha_inicio: '2026-11-20', created_at: '2026-11-20T00:00:00Z' }],
     vehiculo_estados: [],
+    recobro_informes: [],
     consecutivo: 0,
+    numeroRecobro: 0,
     log: [],
   }
 }
@@ -164,6 +166,7 @@ export async function instalar(page, db) {
         Object.assign(f, { id: f.id || id(), created_at: now() })
         if (tabla === 'actas') { const e = antesDeInsertarActa(db, f); if (e) return json(400, { message: e }) }
         if (tabla === 'solicitudes') f.estado = 'Pendiente'
+        if (tabla === 'recobro_informes') Object.assign(f, { numero: ++db.numeroRecobro, creado_por: USER.id })
         db[tabla].push(f)
       }
       return objeto ? json(201, filas[0]) : json(201, filas)
