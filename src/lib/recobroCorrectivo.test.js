@@ -165,6 +165,25 @@ test('lectura sin IA: precios ya sin IVA se dejan como vienen', () => {
   assert.deepEqual(r.lineas.map((l) => [l.cantidad, l.precio]), [[1, 30000], [1, 50000]])
 })
 
+test('lectura sin IA: solo la tabla de ítems, no el NIT ni los datos del taller o del cliente', () => {
+  const texto = ['AUTOSERVICIO EL PROGRESO S.A.S', 'TALLER  SAS  900.123.456', 'NIT  900.123.456  -7', 'Calle 10 # 20-30  Tel  601 3456789',
+    'Cliente: RENTANDES  830.000.000', 'Placa: FRT482', 'Factura electrónica de venta  FE  1.234',
+    'Item  Descripción  Cant  Vr. Unitario  % IVA  Total', '1  Pastillas de freno delanteras  2  120.000  19  285.600',
+    '2  Mano de obra cambio de pastillas  1  80.000  19  95.200', 'Subtotal  320.000', 'IVA  60.800', 'Total  380.800',
+    'Son: trescientos ochenta mil ochocientos pesos', 'Consignar en Banco de Bogotá cuenta de ahorros  1.234.567',
+    '--- Página 2 ---', 'Resolución DIAN 18764000001  del 2026  rango 1  5.000'].join('\n')
+  const r = leerCotizacionSinIA(texto)
+  assert.deepEqual(r.lineas.map((l) => [l.descripcion, l.cantidad, l.precio]),
+    [['Pastillas de freno delanteras', 2, 120000], ['Mano de obra cambio de pastillas', 1, 80000]])
+})
+
+test('lectura sin IA: sin encabezado de tabla, solo filas cuyos números cuadran', () => {
+  const texto = ['TALLER  SAS  900.123.456', 'Escaneo computarizado  1  70.000  70.000', 'Garantía de 30 días  2.000', 'Bombillo stop  2  9.000  18.000'].join('\n')
+  assert.deepEqual(leerCotizacionSinIA(texto).lineas.map((l) => l.descripcion), ['Escaneo computarizado', 'Bombillo stop'])
+  assert.equal(lineaDesdeFila('TALLER  SAS  900.123.456'), null)
+  assert.equal(lineaDesdeFila('Servicios Automotrices  900.123.456'), null)
+})
+
 test('adivina sistema y actividad', () => {
   assert.equal(adivinarSistema('Disco de embrague'), 'Transmisión')
   assert.equal(adivinarSistema('Filtro de cabina'), 'Aire Acondicionado')

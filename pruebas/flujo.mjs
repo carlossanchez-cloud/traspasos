@@ -403,7 +403,9 @@ await paso('Recobros: inicio con los 4 tipos y cada uno abre su página', async 
 await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total y descarga PDF y CSV', async () => {
   // Cotización de prueba con texto real; en esta prueba la IA no existe, así que debe entrar el lector sin IA.
   const doc = new jsPDF({ unit: 'mm', format: 'letter' })
-  doc.setFontSize(10); doc.text('Placa: FRT482', 14, 20); doc.text('Kilometraje: 106.814', 80, 20)
+  // Encabezado con el nombre y el NIT del taller: no debe volverse una línea.
+  doc.setFontSize(10); doc.text('TALLER EJEMPLO SAS', 14, 12); doc.text('900.123.456', 120, 12)
+  doc.text('Placa: FRT482', 14, 20); doc.text('Kilometraje: 106.814', 80, 20)
   // Con columna de IVA (19): no debe quedar como cantidad, y el precio debe quedar sin IVA.
   ;[['Descripción', 'Cant', 'Vr. unitario', '% IVA', 'Vr. IVA', 'Total'], ['Servicio / Cambio de pastillas de freno', '1', '85.000', '19', '16.150', '101.150'],
     ['Servicio / Arreglo bomper delantero', '1', '300.000', '19', '57.000', '357.000'], ['TOTAL', '', '', '', '', '458.150']]

@@ -66,6 +66,7 @@ Para cada línea:
   - Si la fila trae descuento del taller, usa el valor unitario ya con ese descuento.
   - Comprueba: cantidad × precioUnitario debe dar el valor de la fila antes de IVA.
 - En la cabecera, subtotalSinIva es el subtotal antes de IVA del documento y totalConIva el total a pagar con IVA (0 si no aparecen).
+Las líneas salen SOLO de la tabla de ítems (repuestos, insumos y mano de obra). Nunca conviertas en línea el nombre o el NIT del taller o del cliente, direcciones, teléfonos, datos del vehículo, números de factura o resolución, cuentas bancarias ni textos del pie de página.
 No inventes líneas ni valores. No incluyas subtotales, descuentos globales, IVA ni totales como líneas.`
 
 const SISTEMA_CONCEPTO = `Redactas, en español técnico-mecánico formal, el diagnóstico de informes de mantenimiento correctivo de rentandes, una empresa de renting de flota en Colombia. El informe sustenta ante el cliente por qué se le cobra la reparación.

@@ -183,9 +183,12 @@ export function adivinarActividad(texto) {
 }
 
 // Filas que no son ítems de la cotización.
-const NO_ES_LINEA = /(sub\s*-?total|^total|\btotal\b|\biva\b|impuesto|descuento|retenci|valor\s+a\s+pagar|\bnit\b|tel[eé]fono|celular|direcci[oó]n:|correo|e-?mail|fecha|placa|kilometraje|cotizaci[oó]n\s*(n|no|#)|p[aá]gina|vigencia|forma de pago|cliente|asesor|resoluci[oó]n)/i
+const NO_ES_LINEA = /(sub\s*-?total|^total|\btotal\b|\biva\b|impuesto|descuento|retenci|valor\s+a\s+pagar|\bnit\b|tel[eé]fono|celular|direcci[oó]n:|correo|e-?mail|fecha|placa|kilometraje|cotizaci[oó]n\s*(n|no|#)|p[aá]gina|vigencia|forma de pago|cliente|asesor|resoluci[oó]n|\bsas\b|\bs\.\s?a\.(\s?s\.?)?|\bltda\b|r[eé]gimen|responsable|actividad econ|cufe|factura|www\.|https?:|@|\btel\b|\bcel\b|\bbanco\b|\bcuenta\b|ciudad|raz[oó]n social|vendedor|elabor|firma|observaci|son\s*:|en letras)/i
 
 const esDinero = (c) => /^\$?\s?\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(c) || /^\$?\s?\d{4,}([.,]\d{1,2})?$/.test(c)
+// Un NIT (900.123.456), un teléfono o una cuenta no son el valor de un ítem; ninguna línea de taller vale 100 millones.
+const pareceNit = (c) => /^\d{3}[.\s]?\d{3}[.\s]?\d{3}(-\d)?$/.test(c)
+const MAX_VALOR_LINEA = 100_000_000
 const esCantidad = (c) => /^\d{1,3}([.,]\d{1,2})?$/.test(c)
 const esPorcentaje = (c) => /^\d{1,2}([.,]\d{1,2})?\s?%$/.test(c)
 const conLetras = (c) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(c)
@@ -204,7 +207,8 @@ function limpiarDescripcion(t) {
 // El precio que se devuelve es SIEMPRE el valor unitario sin IVA (y con el descuento del taller, si lo trae).
 // Para no confundir columnas (cantidad, % IVA, % descuento, valor del IVA, total) prueba las combinaciones y se
 // queda con la que cuadra: cantidad × valor unitario = subtotal de la fila, o subtotal + IVA = total de la fila.
-export function lineaDesdeFila(fila) {
+// estricta: solo acepta la fila si sus números cuadran (se usa cuando no se encontró la tabla de ítems).
+export function lineaDesdeFila(fila, { estricta = false } = {}) {
   if (!fila || NO_ES_LINEA.test(fila)) return null
   const celdas = fila.split(/\s{2,}/).map((c) => c.trim()).filter(Boolean)
   // Lo que va antes de la descripción (n.º de ítem, código) no son valores.
@@ -212,7 +216,7 @@ export function lineaDesdeFila(fila) {
   if (inicio < 0) return null
   const resto = celdas.slice(inicio).map((c, i) => ({ c, i, n: parseNum(c) }))
   const textos = resto.filter((x) => conLetras(x.c) && !ES_UNIDAD.test(x.c)).map((x) => x.c)
-  const valores = resto.filter((x) => esDinero(x.c))
+  const valores = resto.filter((x) => esDinero(x.c) && !pareceNit(x.c) && x.n < MAX_VALOR_LINEA)
   if (!valores.length) return null
   const chicos = resto.filter((x) => esCantidad(x.c) && !esDinero(x.c) && x.n > 0)
   const porcentajes = [...new Set([...resto.filter((x) => esPorcentaje(x.c)), ...chicos].map((x) => x.n).filter((n) => n > 0 && n < 100))]
@@ -242,10 +246,12 @@ export function lineaDesdeFila(fila) {
     // Sin cuadre: la cantidad es el número pequeño que va antes del valor unitario y que no parece el IVA.
     const antes = chicos.filter((x) => x.i < valores[0].i && !esTasaIva(x.n))
     cantidad = antes.length ? antes[antes.length - 1].n : 1
+    let cuadra = false
     if (!antes.length && valores.length >= 2) {
       const q = valores[valores.length - 1].n / valores[0].n
-      if (Math.abs(q - Math.round(q)) < 0.01 && Math.round(q) >= 1) cantidad = Math.round(q)
+      if (Math.abs(q - Math.round(q)) < 0.01 && Math.round(q) >= 1) { cantidad = Math.round(q); cuadra = true }
     }
+    if (estricta && !cuadra) return null
   }
   const descripcion = limpiarDescripcion(textos.join(' '))
   if (descripcion.length < 3) return null
@@ -271,12 +277,34 @@ function montoDe(filas, cumple) {
   return 0
 }
 
+// Encabezado de la tabla de ítems: sin valores en pesos, con una columna de descripción y al menos dos de cantidad o valor.
+function esEncabezadoTabla(fila) {
+  const celdas = fila.split(/\s{2,}/).map((c) => c.trim()).filter(Boolean)
+  if (celdas.some(esDinero)) return false
+  const t = sinTildes(fila)
+  // Si el PDF juntó el encabezado en una sola celda, se piden más nombres de columna.
+  return /(descripcion|detalle|concepto|producto|referencia|articulo|item|servicio|repuesto)/.test(t)
+    && (t.match(/\b(cant|cantidad|valor|vr|vlr|precio|unitario|unit|importe|total)\b/g) || []).length >= (celdas.length >= 3 ? 2 : 3)
+}
+const FIN_TABLA = /(sub\s*-?\s*total|\btotal\b|son\s*:|observaci|en letras|forma de pago|^--- p[aá]gina)/i
+
 export function leerCotizacionSinIA(texto) {
   const filas = String(texto || '').split(/\r?\n/)
   const plano = filas.join(' ')
   const placa = (plano.match(/placa\W{0,6}([A-Z]{3}\s?-?\d{2}[0-9A-Z])\b/i) || plano.match(/\b([A-Z]{3}-?\d{3})\b/) || [])[1]
   const km = (plano.match(/(kilometraje|km)\W{0,6}([\d.,]{3,})/i) || [])[2]
-  const lineas = filas.map(lineaDesdeFila).filter(Boolean)
+  // Solo se leen las filas de la tabla de ítems: desde su encabezado (Descripción, Cant., Valor…) hasta el
+  // subtotal o el total. Así no se cuelan el nombre del taller, el NIT, los datos del cliente ni el pie de página.
+  const enTabla = []
+  let dentro = false
+  for (const f of filas) {
+    if (esEncabezadoTabla(f)) { dentro = true; continue }
+    if (dentro && FIN_TABLA.test(f)) { dentro = false; continue }
+    if (dentro) enTabla.push(f)
+  }
+  let lineas = enTabla.map((f) => lineaDesdeFila(f)).filter(Boolean)
+  // Sin tabla reconocible: todo el documento, pero solo las filas cuyos números cuadran.
+  if (!lineas.length) lineas = filas.map((f) => lineaDesdeFila(f, { estricta: true })).filter(Boolean)
 
   const total = montoDe(filas, (f) => /\btotal\b/i.test(f) && !/sub\s*-?\s*total|\biva\b|impuesto|items|[íi]tems|unidades/i.test(f))
   const iva = montoDe(filas, (f) => /\biva\b/i.test(f) && !/\btotal\b|sub\s*-?\s*total/i.test(f))
