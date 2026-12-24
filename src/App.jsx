@@ -19,6 +19,7 @@ import NotFound from './pages/NotFound'
 import MenuPrincipal from './pages/MenuPrincipal'
 import RecobrosInicio from './pages/recobros/Inicio'
 import RecobroTipo from './pages/recobros/Tipo'
+import RecobroCorrectivos from './pages/recobros/Correctivos'
 import { TIPOS_RECOBRO } from './lib/recobros'
 import ModuloInicio, { SubmoduloEnConstruccion } from './pages/modulos/ModuloSubmodulos'
 import { MODULO_FLOTA } from './lib/gestionFlota'
@@ -86,7 +87,7 @@ export default function App() {
                 <Route path="/inventario/tecnico" element={<InventarioTecnico />} />
                 <Route path="/inventario/comercial" element={<InventarioComercial />} />
                 <Route path="/recobros" element={<RecobrosInicio />} />
-                {TIPOS_RECOBRO.map(({ to }) => <Route key={to} path={to} element={<RecobroTipo ruta={to} />} />)}
+                {TIPOS_RECOBRO.map(({ id, to }) => <Route key={to} path={to} element={id === 'correctivos' ? <RecobroCorrectivos ruta={to} /> : <RecobroTipo ruta={to} />} />)}
                 <Route path={MODULO_FLOTA.base} element={<RequireAdmin><ModuloInicio modulo={MODULO_FLOTA} /></RequireAdmin>} />
                 {MODULO_FLOTA.submodulos.map(({ to: ruta }) => (
                   <Route key={ruta} path={ruta} element={<RequireAdmin><SubmoduloEnConstruccion modulo={MODULO_FLOTA} ruta={ruta} /></RequireAdmin>} />

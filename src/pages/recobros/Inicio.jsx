@@ -35,6 +35,10 @@ export function EnConstruccion() {
   return <span className="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">En construcción</span>
 }
 
+export function Disponible() {
+  return <span className="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-bold bg-menta-50 text-menta-700 border border-menta-200">Disponible</span>
+}
+
 function TarjetaRecobro({ tipo }) {
   return (
     <Link to={tipo.to}
@@ -54,7 +58,7 @@ function TarjetaRecobro({ tipo }) {
           ))}
         </ul>
         <div className="mt-auto pt-5 flex items-center justify-between gap-3">
-          <EnConstruccion />
+          {tipo.listo ? <Disponible /> : <EnConstruccion />}
           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-petroleo-700 group-hover:text-petroleo-900">
             Abrir <ArrowRight weight="bold" className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </span>

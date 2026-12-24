@@ -88,6 +88,22 @@
   .btn-peligro { @apply bg-red-600 text-white hover:bg-red-700; }
   .btn-sm { @apply h-9 px-3.5 text-[13px]; }
 
+  /* Celda editable dentro de una tabla (más baja que .campo). */
+  .celda {
+    @apply w-full h-9 px-2 rounded-md border border-slate-300 bg-white text-[13px] text-slate-900 tabular-nums
+      transition-[border-color,box-shadow] duration-150 hover:border-slate-400
+      focus:outline-none focus:border-petroleo-500 focus:ring-2 focus:ring-menta-500/30
+      disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed;
+  }
+  select.celda {
+    appearance: none;
+    padding-right: 1.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a4540' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.4rem center;
+    background-size: 0.85rem;
+  }
+
   /* Encabezado de tabla: pequeño, en mayúsculas espaciadas y gris, igual en todas las tablas. */
   .th { @apply px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500 whitespace-nowrap; }
 }

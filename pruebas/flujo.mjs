@@ -1,6 +1,7 @@
 // Recorrido completo del modulo Sustitutos con la base simulada (mock.mjs): cada paso queda PASA / FALLA, con
 // captura de pantalla de los que fallan y los errores de JavaScript de la pagina.
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs'
+import { jsPDF } from 'jspdf'
 import { nuevaDB, instalar, firmaCliente } from './mock.mjs'
 
 const dir = new URL('.', import.meta.url).pathname // aqui quedan las capturas de los pasos que fallan
@@ -398,6 +399,35 @@ await paso('Recobros: inicio con los 4 tipos y cada uno abre su página', async 
   await p.getByRole('heading', { level: 1, name: 'Recobro por servicios adicionales' }).waitFor()
   await p.getByRole('link', { name: /^Inicio/ }).first().click()
   await p.getByRole('heading', { level: 1, name: 'Recobros' }).waitFor()
+})
+await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total y descarga PDF y CSV', async () => {
+  // Cotización de prueba con texto real; en esta prueba la IA no existe, así que debe entrar el lector sin IA.
+  const doc = new jsPDF({ unit: 'mm', format: 'letter' })
+  doc.setFontSize(10); doc.text('Placa: FRT482', 14, 20); doc.text('Kilometraje: 106.814', 80, 20)
+  ;[['Descripción', 'Cant', 'Valor unitario', 'Total'], ['Servicio / Cambio de pastillas de freno', '1', '85.000', '85.000'],
+    ['Servicio / Arreglo bomper delantero', '1', '300.000', '300.000'], ['TOTAL', '', '', '385.000']]
+    .forEach((f, i) => { const y = 34 + i * 8; doc.text(f[0], 14, y); doc.text(f[1], 120, y); doc.text(f[2], 145, y); doc.text(f[3], 180, y) })
+  const cotizacion = { name: 'cotizacion.pdf', mimeType: 'application/pdf', buffer: Buffer.from(doc.output('arraybuffer')) }
+  await ir('/recobros/mantenimientos-correctivos')
+  await p.getByRole('heading', { level: 1, name: 'Recobro por mantenimientos correctivos no incluidos' }).waitFor()
+  await p.locator('input[type=file][accept="application/pdf"]').setInputFiles(cotizacion)
+  await p.getByText(/Leí el PDF sin IA: 2 líneas/).waitFor({ timeout: 20000 })
+  ok(await p.getByLabel('Placa').inputValue() === 'FRT482', 'no tomó la placa de la cotización')
+  ok(await p.getByLabel('Sistema, línea 2').inputValue() === 'Carrocería', 'no adivinó el sistema')
+  // $300.000 con 5 % adicional → 315.000 + 10 % administración + 19 % IVA = $412.335
+  await p.getByLabel('Incluir línea 2').check()
+  await p.getByLabel('% adicional base, línea 2').fill('5')
+  await p.getByLabel('Totales del recobro').getByText('$412.335').waitFor()
+  // Descuento 20 → adicional sugerido 15; servicio adicional habilita las horas del gestor ($30.251 c/u)
+  await p.getByLabel('% descuento, línea 1').fill('20')
+  ok(await p.getByLabel('% adicional base, línea 1').inputValue() === '15', 'no sugirió el adicional (descuento − 5)')
+  ok(await p.getByLabel('Horas del gestor, línea 1').isDisabled(), 'las horas deberían estar apagadas sin servicio adicional')
+  await p.getByLabel('Servicio adicional, línea 1').check()
+  await p.getByLabel('Horas del gestor, línea 1').fill('2')
+  await p.getByText('$181.878').waitFor() // (85.000 + 2 × 30.251) × 1,25
+  ok(/\.pdf$/.test(await descarga(p.getByRole('button', { name: 'Descargar PDF membreteado' }))), 'no descargó el PDF')
+  ok(/\.csv$/.test(await descarga(p.getByRole('button', { name: 'Descargar datos (CSV)' }))), 'no descargó el CSV')
+  ok(await p.getByRole('navigation', { name: 'Otros recobros' }).isVisible(), 'no se ven los otros recobros')
 })
 await paso('Menú lateral: todos los enlaces abren', async () => {
   // Las pantallas de Sustitutos salen en el menú lateral cuando se está dentro del módulo.

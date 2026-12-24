@@ -5,15 +5,38 @@ import { Emblema } from '../../components/Icono'
 import { TIPOS_RECOBRO, tipoRecobro } from '../../lib/recobros'
 import { EnConstruccion, FotoRecobro } from './Inicio'
 
+// La página ocupa todo el alto de la ventana para que los accesos a los otros recobros queden abajo, cerca del borde
+// (60px = barra superior en celular).
+export const MARCO_RECOBRO = 'px-4 py-6 md:px-8 flex flex-col min-h-[calc(100dvh-60px)] lg:min-h-0'
+
+// Accesos a los otros tipos de recobro, al pie de la página.
+export function OtrosRecobros({ actual }) {
+  const otros = TIPOS_RECOBRO.filter((x) => x.to !== actual)
+  return (
+    <nav aria-label="Otros recobros" className="mt-auto pt-10">
+      <h2 className="mb-3 text-[15px] font-bold text-petroleo-800">Otros recobros</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {otros.map((o) => (
+          <Link key={o.id} to={o.to}
+            className="group panel flex items-center gap-3 p-3 transition-[box-shadow,border-color] hover:shadow-tarjeta hover:border-menta-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-700">
+            <Emblema icono={o.icono} tamano="sm" />
+            <span className="flex-1 min-w-0 text-sm font-semibold text-petroleo-800 leading-snug">{o.corto}</span>
+            <ArrowRight weight="bold" className="w-4 h-4 text-slate-400 group-hover:text-petroleo-700 transition-colors" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
 // Página de un tipo de recobro mientras se construye: foto grande con el título, lo que va a tener y acceso a los
 // otros recobros.
 export default function RecobroTipo({ ruta }) {
   const t = tipoRecobro(ruta)
-  const otros = TIPOS_RECOBRO.filter((x) => x.to !== ruta)
   return (
-    <Marco className="px-4 py-6 md:px-8">
-      <div className="max-w-5xl mx-auto">
-        <Link to="/recobros" className="inline-flex items-center gap-1.5 h-9 -ml-2 px-2 mb-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-petroleo-800 hover:bg-white/70 transition-colors">
+    <Marco className={MARCO_RECOBRO}>
+      <div className="w-full max-w-5xl mx-auto flex-1 flex flex-col">
+        <Link to="/recobros" className="self-start inline-flex items-center gap-1.5 h-9 -ml-2 px-2 mb-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-petroleo-800 hover:bg-white/70 transition-colors">
           <ArrowLeft weight="bold" className="w-4 h-4" aria-hidden="true" /> Recobros
         </Link>
 
@@ -51,17 +74,7 @@ export default function RecobroTipo({ ruta }) {
           </div>
         </section>
 
-        <h2 className="mt-8 mb-3 text-[15px] font-bold text-petroleo-800">Otros recobros</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {otros.map((o) => (
-            <Link key={o.id} to={o.to}
-              className="group panel flex items-center gap-3 p-3 transition-[box-shadow,border-color] hover:shadow-tarjeta hover:border-menta-500/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-700">
-              <Emblema icono={o.icono} tamano="sm" />
-              <span className="flex-1 min-w-0 text-sm font-semibold text-petroleo-800 leading-snug">{o.corto}</span>
-              <ArrowRight weight="bold" className="w-4 h-4 text-slate-400 group-hover:text-petroleo-700 transition-colors" aria-hidden="true" />
-            </Link>
-          ))}
-        </div>
+        <OtrosRecobros actual={ruta} />
       </div>
     </Marco>
   )

@@ -20,6 +20,20 @@ select (select count(*) from inv_activos) as activos, (select count(*) from inv_
 -- debe dar 1497 y 1557
 ```
 
+## 1b. Ahora: clave de la IA en Vercel (Recobros → correctivos)
+
+El recobro por mantenimientos correctivos no incluidos usa IA (Claude, de Anthropic) para leer la cotización
+del taller y redactar el concepto técnico. Lo hace la función `api/recobros-ia.js` en Vercel; **no necesita SQL**.
+
+1. Crear una clave en <https://platform.claude.com> (cuenta de la empresa) → API keys.
+2. En Vercel → proyecto `sustitutos` (y `portal-sustitutos` si se usa) → Settings → Environment Variables,
+   agregar `ANTHROPIC_API_KEY` con esa clave, para Preview y Production. Volver a desplegar.
+3. El modelo que se usa (`claude-opus-5-6`) pide que la cuenta de Anthropic tenga la **retención de datos de
+   30 días** (la normal). Si la cuenta tiene "retención cero", hay que avisar para cambiar de modelo.
+
+La función solo atiende a usuarios con sesión iniciada en la app (revisa el token de Supabase). Mientras no
+esté la clave, la pantalla sigue funcionando: lee el texto del PDF sin IA y el concepto se escribe a mano.
+
 ## 2. Cuando `sandbox/alejo` pase a `main` (producción)
 
 1. ~~Unir `sandbox/alejo` a `main`.~~ **Hecho por Carlos el 03/12/2026** (main quedó en `9f882c3`).
