@@ -9,7 +9,7 @@ import { useNombre } from '../../lib/useNombre'
 import {
   ACTIVIDADES, CODIGO_FORMATO, COP, DIFICULTADES, SISTEMAS, TIPOS_MANTENIMIENTO, VALOR_HORA_GESTOR,
   adicDesdeDcto, csvInforme, hoyLocal, leerCotizacionSinIA, lineasIncluidas, modeloInforme, netoLinea, nombreArchivo,
-  nuevaLinea, parseNum, totalesDe,
+  nuevaLinea, parseNum, quitarIvaIncluido, totalesDe,
 } from '../../lib/recobroCorrectivo'
 import { MENSAJE_ERROR_IA, leerCotizacionConIA, redactarConceptoConIA, textoDePdf, tieneTexto } from '../../lib/recobroIA'
 import { MARCO_RECOBRO, OtrosRecobros } from './Tipo'
@@ -39,6 +39,7 @@ function cargarBorrador(nombre, correo) {
   return estadoInicial(nombre, correo)
 }
 
+const AVISO_IVA = ' La cotización traía los precios con IVA incluido: se lo quité.'
 const lineaVacia = (l) => !l.descripcion.trim() && !parseNum(l.precio)
 
 export default function RecobroCorrectivos({ ruta }) {
@@ -82,7 +83,7 @@ export default function RecobroCorrectivos({ ruta }) {
   const aplicarLectura = ({ cabecera = {}, lineas = [] }) => setE((x) => {
     const todas = [
       ...x.lineas.filter((l) => !lineaVacia(l)),
-      ...lineas.map((l) => nuevaLinea({ ...l, precio: l.precioUnitario ?? l.precio })),
+      ...lineas.map((l) => nuevaLinea(l)),
     ]
     return {
       ...x,
@@ -104,9 +105,12 @@ export default function RecobroCorrectivos({ ruta }) {
       setMsgCot({ tipo: 'cargando', texto: 'La IA está leyendo la cotización…' })
       const r = await leerCotizacionConIA(archivo, texto)
       if (r.datos) {
-        const n = r.datos.lineas?.length || 0
-        aplicarLectura(r.datos)
-        setMsgCot(n ? { tipo: 'ok', texto: `${n} ${n === 1 ? 'línea cargada' : 'líneas cargadas'} con IA. Marca cuáles recobras y revisa los precios.` }
+        const cab = r.datos.cabecera || {}
+        const { lineas, ivaIncluido } = quitarIvaIncluido((r.datos.lineas || []).map((l) => ({ ...l, precio: l.precioUnitario ?? l.precio })),
+          Number(cab.subtotalSinIva) || 0, Number(cab.totalConIva) || 0)
+        const n = lineas.length
+        aplicarLectura({ cabecera: cab, lineas })
+        setMsgCot(n ? { tipo: 'ok', texto: `${n} ${n === 1 ? 'línea cargada' : 'líneas cargadas'} con IA, con precios sin IVA.${ivaIncluido ? AVISO_IVA : ''} Marca cuáles recobras y revisa los precios.` }
           : { tipo: 'error', texto: 'La IA no encontró líneas en el PDF. Agrégalas con «Agregar línea».' })
         return
       }
@@ -115,7 +119,7 @@ export default function RecobroCorrectivos({ ruta }) {
       const sinIA = leerCotizacionSinIA(texto)
       aplicarLectura(sinIA)
       const n = sinIA.lineas.length
-      setMsgCot(n ? { tipo: 'aviso', texto: `${porque} Leí el PDF sin IA: ${n} ${n === 1 ? 'línea' : 'líneas'}. Revisa descripción, sistema, cantidad y precio de cada una.` }
+      setMsgCot(n ? { tipo: 'aviso', texto: `${porque} Leí el PDF sin IA: ${n} ${n === 1 ? 'línea' : 'líneas'}, con precios sin IVA.${sinIA.ivaIncluido ? AVISO_IVA : ''} Revisa descripción, sistema, cantidad y precio de cada una.` }
         : { tipo: 'error', texto: `${porque} Sin IA no encontré líneas en el PDF: agrégalas con «Agregar línea».` })
     } finally {
       setOcupado('')
@@ -293,6 +297,8 @@ export default function RecobroCorrectivos({ ruta }) {
               <button type="button" className="btn-secundario btn-sm" onClick={limpiarTabla}>Limpiar tabla</button>
             </div>
             <dl className="mt-5 grid gap-x-6 gap-y-2 rounded-xl bg-slate-50 border border-slate-200 p-4 text-[13px] text-slate-600 sm:grid-cols-2">
+              <Regla t="Precio sin IVA">Valor de una unidad antes de IVA. El IVA (19 %) se suma una sola vez, al final, en los totales.</Regla>
+              <Regla t="Cant.">Unidades del ítem. Si la lectura confundió una columna (por ejemplo el 19 del IVA), corrígela aquí.</Regla>
               <Regla t="% Dcto">Responsabilidad de rentandes: 0 % = se le recobra todo al cliente; un % alto lo absorbe rentandes.</Regla>
               <Regla t="% Adic. base">Margen que no ve el cliente. Con descuento se sugiere solo en (descuento − 5); sin descuento lo decides tú.</Regla>
               <Regla t="% Prorr.">Parte del valor que se cobra (100 % = todo).</Regla>
@@ -426,7 +432,7 @@ function Total({ k, v, fuerte, grande }) {
 // desplaza de lado con «Incluir» fijo a la izquierda (y, desde tableta, el valor neto fijo a la derecha).
 const COLUMNAS = [
   ['Incluir', 56, 'text-center'], ['Sistema', 144], ['Actividad', 136], ['Insumo / descripción', null], ['Und', 52],
-  ['Cant.', 56], ['Precio', 96], ['% Dcto', 56], ['% Adic. base', 64], ['% Prorr.', 60], ['Serv. adic.', 56, 'text-center'],
+  ['Cant.', 56], ['Precio sin IVA', 96], ['% Dcto', 56], ['% Adic. base', 64], ['% Prorr.', 60], ['Serv. adic.', 56, 'text-center'],
   ['Horas gestor', 60], ['Dificultad', 120], ['Vlr. neto', 104, 'text-right'], ['', 44],
 ]
 const FONDO_INCLUIDA = 'bg-[#f2fbf7]'
@@ -476,7 +482,7 @@ function TablaActividades({ lineas, setLinea, quitarLinea }) {
                   <input className="celda" value={l.unidad} aria-label={`Unidad, línea ${n}`} onChange={(ev) => setLinea(l.id, { unidad: ev.target.value })} />
                 </td>
                 <td className={`px-1 py-2 ${apagado}`}>{num('cantidad', 'Cantidad')}</td>
-                <td className={`px-1 py-2 ${apagado}`}>{num('precio', 'Precio')}</td>
+                <td className={`px-1 py-2 ${apagado}`}>{num('precio', 'Precio unitario sin IVA')}</td>
                 <td className={`px-1 py-2 ${apagado}`}>{num('dcto', '% descuento', { disabled: l.servAdic })}</td>
                 <td className={`px-1 py-2 ${apagado}`}>
                   {num('adic', '% adicional base', { disabled: l.servAdic, className: l.adicAuto && !l.servAdic ? 'bg-menta-50 border-menta-300 text-menta-800' : '' })}

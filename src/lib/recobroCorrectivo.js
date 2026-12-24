@@ -187,35 +187,88 @@ const NO_ES_LINEA = /(sub\s*-?total|^total|\btotal\b|\biva\b|impuesto|descuento|
 
 const esDinero = (c) => /^\$?\s?\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(c) || /^\$?\s?\d{4,}([.,]\d{1,2})?$/.test(c)
 const esCantidad = (c) => /^\d{1,3}([.,]\d{1,2})?$/.test(c)
+const esPorcentaje = (c) => /^\d{1,2}([.,]\d{1,2})?\s?%$/.test(c)
+const conLetras = (c) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(c)
+// Celdas que son solo la unidad de medida (no hacen parte de la descripción).
+const ES_UNIDAD = /^(und|un|unid|unidad|unidades|uds?|gl|gal|galon|galones|lt|lts|litro|litros|kit|jgo|juego|par|hr|hrs|hora|horas|serv|mo|m\.o)\.?$/i
+// Tarifas de IVA en Colombia: una columna con 19 (o 5) es el IVA, no la cantidad.
+const TASAS_IVA = [0.19, 0.05, 0.16, 0.08]
+const esTasaIva = (n) => TASAS_IVA.some((t) => Math.abs(n - t * 100) < 0.001)
+const cerca = (a, b) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.005)
 
 function limpiarDescripcion(t) {
   return t.replace(/^\s*(servicio|producto)\s*\/\s*/i, '').replace(/^\s*(\d{1,4}|[A-Z0-9-]{4,})\s+(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])/, '').replace(/\s{2,}/g, ' ').trim()
 }
 
 // Una fila de texto del PDF (celdas separadas por dos o más espacios) → línea de la tabla, o null.
+// El precio que se devuelve es SIEMPRE el valor unitario sin IVA (y con el descuento del taller, si lo trae).
+// Para no confundir columnas (cantidad, % IVA, % descuento, valor del IVA, total) prueba las combinaciones y se
+// queda con la que cuadra: cantidad × valor unitario = subtotal de la fila, o subtotal + IVA = total de la fila.
 export function lineaDesdeFila(fila) {
   if (!fila || NO_ES_LINEA.test(fila)) return null
   const celdas = fila.split(/\s{2,}/).map((c) => c.trim()).filter(Boolean)
-  const textos = celdas.filter((c) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(c))
-  if (!textos.length) return null
-  const valores = celdas.filter(esDinero).map(parseNum)
+  // Lo que va antes de la descripción (n.º de ítem, código) no son valores.
+  const inicio = celdas.findIndex((c) => conLetras(c) && !ES_UNIDAD.test(c))
+  if (inicio < 0) return null
+  const resto = celdas.slice(inicio).map((c, i) => ({ c, i, n: parseNum(c) }))
+  const textos = resto.filter((x) => conLetras(x.c) && !ES_UNIDAD.test(x.c)).map((x) => x.c)
+  const valores = resto.filter((x) => esDinero(x.c))
   if (!valores.length) return null
-  const cantidades = celdas.filter((c) => esCantidad(c) && !esDinero(c)).map(parseNum).filter((n) => n > 0)
-  let cantidad = cantidades.length ? cantidades[cantidades.length - 1] : 1
-  let precio = valores[0]
-  if (valores.length >= 2) {
-    // Busca un valor unitario que, por la cantidad, dé alguno de los valores siguientes (el total de la fila).
-    const par = valores.slice(0, -1).map((u, i) => [u, i]).find(([u, i]) => valores.slice(i + 1).some((t) => Math.abs(u * cantidad - t) <= Math.max(1, t * 0.01)))
-    if (par) precio = par[0]
-    else {
-      const total = valores[valores.length - 1]
-      const q = total / valores[0]
+  const chicos = resto.filter((x) => esCantidad(x.c) && !esDinero(x.c) && x.n > 0)
+  const porcentajes = [...new Set([...resto.filter((x) => esPorcentaje(x.c)), ...chicos].map((x) => x.n).filter((n) => n > 0 && n < 100))]
+
+  let mejor = null
+  const proponer = (puntos, cantidad, precio) => { if (!mejor || puntos > mejor.puntos) mejor = { puntos, cantidad, precio } }
+  valores.forEach((u, k) => {
+    const despues = valores.slice(k + 1).map((x) => x.n)
+    const cuadra = (base) => despues.some((t) => cerca(base, t)) ? 3 : despues.some((t) => TASAS_IVA.some((r) => cerca(base * (1 + r), t))) ? 2 : 0
+    for (const q of [...new Set([...chicos.map((x) => x.n), 1])]) {
+      // Desempates: mejor la cantidad que va antes del valor unitario, y no la que parece la tarifa del IVA.
+      const extra = (chicos.some((x) => x.n === q && x.i < u.i) ? 0.3 : 0) - (esTasaIva(q) ? 0.2 : 0) - k * 0.01
+      const p = cuadra(q * u.n)
+      if (p) proponer(p + extra, q, u.n)
+      for (const d of porcentajes) {
+        if (d === q || esTasaIva(d)) continue
+        const pd = cuadra(q * u.n * (1 - d / 100))
+        if (pd) proponer(pd - 0.5 + extra, q, u.n * (1 - d / 100))
+      }
+    }
+  })
+
+  let cantidad, precio
+  if (mejor) ({ cantidad, precio } = mejor)
+  else {
+    precio = valores[0].n
+    // Sin cuadre: la cantidad es el número pequeño que va antes del valor unitario y que no parece el IVA.
+    const antes = chicos.filter((x) => x.i < valores[0].i && !esTasaIva(x.n))
+    cantidad = antes.length ? antes[antes.length - 1].n : 1
+    if (!antes.length && valores.length >= 2) {
+      const q = valores[valores.length - 1].n / valores[0].n
       if (Math.abs(q - Math.round(q)) < 0.01 && Math.round(q) >= 1) cantidad = Math.round(q)
     }
   }
   const descripcion = limpiarDescripcion(textos.join(' '))
   if (descripcion.length < 3) return null
-  return { sistema: adivinarSistema(descripcion), actividad: adivinarActividad(fila), descripcion, unidad: 'Mo', cantidad, precio }
+  return { sistema: adivinarSistema(descripcion), actividad: adivinarActividad(fila), descripcion, unidad: 'Mo', cantidad, precio: Math.round(precio) }
+}
+
+// Los precios de la tabla van siempre SIN IVA. Si las líneas suman el total CON IVA de la cotización (y no el
+// subtotal), los precios venían con el IVA incluido: se les quita en la misma proporción (subtotal / total).
+export function quitarIvaIncluido(lineas, subtotal, total) {
+  const suma = lineas.reduce((s, l) => s + parseNum(l.cantidad) * parseNum(l.precio), 0)
+  if (!(suma && subtotal && total > subtotal * 1.01 && cerca(suma, total) && !cerca(suma, subtotal))) return { lineas, ivaIncluido: false }
+  const factor = subtotal / total
+  return { lineas: lineas.map((l) => ({ ...l, precio: Math.round(parseNum(l.precio) * factor) })), ivaIncluido: true }
+}
+
+// Último valor en pesos de la última fila que cumple la condición (para leer subtotal, IVA y total del documento).
+function montoDe(filas, cumple) {
+  for (let i = filas.length - 1; i >= 0; i--) {
+    if (!cumple(filas[i])) continue
+    const v = filas[i].split(/\s{2,}|\s(?=\$)/).map((c) => c.trim()).filter(esDinero)
+    if (v.length) return parseNum(v[v.length - 1])
+  }
+  return 0
 }
 
 export function leerCotizacionSinIA(texto) {
@@ -223,8 +276,13 @@ export function leerCotizacionSinIA(texto) {
   const plano = filas.join(' ')
   const placa = (plano.match(/placa\W{0,6}([A-Z]{3}\s?-?\d{2}[0-9A-Z])\b/i) || plano.match(/\b([A-Z]{3}-?\d{3})\b/) || [])[1]
   const km = (plano.match(/(kilometraje|km)\W{0,6}([\d.,]{3,})/i) || [])[2]
+  const lineas = filas.map(lineaDesdeFila).filter(Boolean)
+
+  const total = montoDe(filas, (f) => /\btotal\b/i.test(f) && !/sub\s*-?\s*total|\biva\b|impuesto|items|[íi]tems|unidades/i.test(f))
+  const iva = montoDe(filas, (f) => /\biva\b/i.test(f) && !/\btotal\b|sub\s*-?\s*total/i.test(f))
+  const subtotal = montoDe(filas, (f) => /sub\s*-?\s*total/i.test(f)) || (total && iva ? total - iva : 0)
   return {
     cabecera: { placa: placa ? placa.replace(/[\s-]/g, '').toUpperCase() : '', proveedor: '', kilometraje: km || '' },
-    lineas: filas.map(lineaDesdeFila).filter(Boolean),
+    ...quitarIvaIncluido(lineas, subtotal, total),
   }
 }

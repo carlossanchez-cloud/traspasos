@@ -123,6 +123,48 @@ test('lectura sin IA: cotización completa con placa y kilometraje', () => {
   assert.equal(r.lineas[1].sistema, 'Eléctrico')
 })
 
+// Columnas típicas de las facturas: la columna del IVA (19) no puede quedar como cantidad, y el precio va sin IVA.
+const cp = (fila) => { const l = lineaDesdeFila(fila); return l && [l.cantidad, l.precio] }
+
+test('lectura sin IA: la columna % IVA (19) no se toma como cantidad', () => {
+  // Cant | Vr. unitario | % IVA | Vr. IVA | Vr. total
+  assert.deepEqual(cp('Pastillas de freno delanteras  2  120.000  19  45.600  285.600'), [2, 120000])
+  assert.deepEqual(cp('Cambio de aceite  1  85.000  19  16.150  101.150'), [1, 85000])
+  // Con decimales y el IVA al final
+  assert.deepEqual(cp('Aceite 5W30 sintético  4,00  45.000,00  19,00  180.000,00'), [4, 45000])
+  // IVA con signo %
+  assert.deepEqual(cp('Revisión sistema eléctrico  1  60.000  19%  60.000'), [1, 60000])
+  // Sin columna de cantidad: solo valor unitario, % IVA y total
+  assert.deepEqual(cp('Escaneo computarizado  70.000  19  83.300'), [1, 70000])
+  // Código y n.º de ítem antes de la descripción
+  assert.deepEqual(cp('3  RF-2231  Amortiguador delantero  UND  2  210.000  420.000  19  79.800  499.800'), [2, 210000])
+})
+
+test('lectura sin IA: una cantidad de 5 no se confunde con el IVA del 5 %', () => {
+  assert.deepEqual(cp('Refrigerante  5  12.000  60.000'), [5, 12000])
+})
+
+test('lectura sin IA: descuento del taller en la fila → precio neto sin IVA', () => {
+  // Cant | Vr. unitario | % Dcto | Vr. dcto | Subtotal | IVA | Total
+  assert.deepEqual(cp('Disco de freno  2  120.000  10  24.000  216.000  41.040  257.040'), [2, 108000])
+})
+
+test('lectura sin IA: si los precios traen el IVA incluido, se les quita', () => {
+  const texto = ['Descripción  Cant  Valor  Total', 'Filtro de aceite  1  35.700  35.700', 'Mano de obra cambio de aceite  1  59.500  59.500',
+    'Subtotal  80.000', 'IVA 19%  15.200', 'Total  95.200'].join('\n')
+  const r = leerCotizacionSinIA(texto)
+  assert.equal(r.ivaIncluido, true)
+  assert.deepEqual(r.lineas.map((l) => l.precio), [30000, 50000])
+})
+
+test('lectura sin IA: precios ya sin IVA se dejan como vienen', () => {
+  const texto = ['Filtro de aceite  1  30.000  19  5.700  35.700', 'Mano de obra cambio de aceite  1  50.000  19  9.500  59.500',
+    'Subtotal  80.000', 'IVA  15.200', 'Total  95.200'].join('\n')
+  const r = leerCotizacionSinIA(texto)
+  assert.equal(r.ivaIncluido, false)
+  assert.deepEqual(r.lineas.map((l) => [l.cantidad, l.precio]), [[1, 30000], [1, 50000]])
+})
+
 test('adivina sistema y actividad', () => {
   assert.equal(adivinarSistema('Disco de embrague'), 'Transmisión')
   assert.equal(adivinarSistema('Filtro de cabina'), 'Aire Acondicionado')

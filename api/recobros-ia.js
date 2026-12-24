@@ -19,8 +19,12 @@ const ESQUEMA_COTIZACION = {
     cabecera: {
       type: 'object',
       additionalProperties: false,
-      required: ['placa', 'proveedor', 'kilometraje'],
-      properties: { placa: { type: 'string' }, proveedor: { type: 'string' }, kilometraje: { type: 'string' } },
+      required: ['placa', 'proveedor', 'kilometraje', 'subtotalSinIva', 'totalConIva'],
+      properties: {
+        placa: { type: 'string' }, proveedor: { type: 'string' }, kilometraje: { type: 'string' },
+        // Para comprobar en la app que los precios de las líneas quedaron sin IVA.
+        subtotalSinIva: { type: 'number' }, totalConIva: { type: 'number' },
+      },
     },
     lineas: {
       type: 'array',
@@ -55,7 +59,13 @@ Para cada línea:
 - sistema: el sistema del vehículo al que pertenece la línea.
 - descripcion: el texto del ítem, sin prefijos como "Servicio /" o "Producto /".
 - unidad: la de la cotización; "Mo" si no trae.
-- cantidad y precioUnitario: números; el precio unitario sin IVA, en pesos, sin separadores de miles.
+- cantidad: las unidades del ítem (columna Cant., Cantidad o Unidades). Nunca tomes como cantidad la tarifa del IVA (19, 5, "19%", "19,00") ni un porcentaje de descuento; si el ítem no trae cantidad, es 1.
+- precioUnitario: el valor de UNA unidad SIN IVA, en pesos, sin separadores de miles. Rentandes siempre trabaja con valores sin IVA:
+  - Si la cotización trae el valor unitario antes de IVA, usa ese.
+  - Si solo trae valores con IVA incluido, quítale el IVA (divide por 1,19, o por 1 + la tarifa que indique la fila).
+  - Si la fila trae descuento del taller, usa el valor unitario ya con ese descuento.
+  - Comprueba: cantidad × precioUnitario debe dar el valor de la fila antes de IVA.
+- En la cabecera, subtotalSinIva es el subtotal antes de IVA del documento y totalConIva el total a pagar con IVA (0 si no aparecen).
 No inventes líneas ni valores. No incluyas subtotales, descuentos globales, IVA ni totales como líneas.`
 
 const SISTEMA_CONCEPTO = `Redactas, en español técnico-mecánico formal, el diagnóstico de informes de mantenimiento correctivo de rentandes, una empresa de renting de flota en Colombia. El informe sustenta ante el cliente por qué se le cobra la reparación.

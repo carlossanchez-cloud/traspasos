@@ -404,9 +404,10 @@ await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total 
   // Cotización de prueba con texto real; en esta prueba la IA no existe, así que debe entrar el lector sin IA.
   const doc = new jsPDF({ unit: 'mm', format: 'letter' })
   doc.setFontSize(10); doc.text('Placa: FRT482', 14, 20); doc.text('Kilometraje: 106.814', 80, 20)
-  ;[['Descripción', 'Cant', 'Valor unitario', 'Total'], ['Servicio / Cambio de pastillas de freno', '1', '85.000', '85.000'],
-    ['Servicio / Arreglo bomper delantero', '1', '300.000', '300.000'], ['TOTAL', '', '', '385.000']]
-    .forEach((f, i) => { const y = 34 + i * 8; doc.text(f[0], 14, y); doc.text(f[1], 120, y); doc.text(f[2], 145, y); doc.text(f[3], 180, y) })
+  // Con columna de IVA (19): no debe quedar como cantidad, y el precio debe quedar sin IVA.
+  ;[['Descripción', 'Cant', 'Vr. unitario', '% IVA', 'Vr. IVA', 'Total'], ['Servicio / Cambio de pastillas de freno', '1', '85.000', '19', '16.150', '101.150'],
+    ['Servicio / Arreglo bomper delantero', '1', '300.000', '19', '57.000', '357.000'], ['TOTAL', '', '', '', '', '458.150']]
+    .forEach((f, i) => { const y = 34 + i * 8; [14, 100, 115, 140, 155, 180].forEach((x, j) => doc.text(f[j], x, y)) })
   const cotizacion = { name: 'cotizacion.pdf', mimeType: 'application/pdf', buffer: Buffer.from(doc.output('arraybuffer')) }
   await ir('/recobros/mantenimientos-correctivos')
   await p.getByRole('heading', { level: 1, name: 'Recobro por mantenimientos correctivos no incluidos' }).waitFor()
@@ -414,6 +415,8 @@ await paso('Recobros correctivos: lee la cotización (sin IA), calcula el total 
   await p.getByText(/Leí el PDF sin IA: 2 líneas/).waitFor({ timeout: 20000 })
   ok(await p.getByLabel('Placa').inputValue() === 'FRT482', 'no tomó la placa de la cotización')
   ok(await p.getByLabel('Sistema, línea 2').inputValue() === 'Carrocería', 'no adivinó el sistema')
+  ok(await p.getByLabel('Cantidad, línea 2').inputValue() === '1', 'tomó el 19 del IVA como cantidad')
+  ok(await p.getByLabel('Precio unitario sin IVA, línea 2').inputValue() === '300000', 'el precio no quedó sin IVA')
   // $300.000 con 5 % adicional → 315.000 + 10 % administración + 19 % IVA = $412.335
   await p.getByLabel('Incluir línea 2').check()
   await p.getByLabel('% adicional base, línea 2').fill('5')
