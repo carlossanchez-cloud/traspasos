@@ -25,3 +25,10 @@ test('distanceKm: 0 entre el mismo punto, positiva entre Bogotá y Medellín (~2
   const d = distanceKm(bogota, medellin)
   assert.ok(d > 200 && d < 280, `esperaba ~240km, dio ${d}`)
 })
+
+test('coordsConocidas: sin importar tildes ni mayúsculas; null si no está', async () => {
+  const { coordsConocidas } = await import('./cityCoords.js')
+  assert.deepEqual(coordsConocidas('bogota'), coordsConocidas('Bogotá'))
+  assert.deepEqual(coordsConocidas(' MEDELLIN '), coordsConocidas('Medellín'))
+  assert.equal(coordsConocidas('Yopal de mentiras'), null)
+})

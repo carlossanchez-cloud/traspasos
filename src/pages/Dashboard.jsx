@@ -6,6 +6,8 @@ import { actasDeAsignacion } from '../lib/ciclosActas'
 import { ESTADOS_VEHICULO } from '../lib/recepcion'
 import RevisarRecepcion from '../components/RevisarRecepcion'
 import { Icon } from '../lib/icons'
+import { MagnifyingGlass, Plus } from '@phosphor-icons/react'
+import { Encabezado } from '../components/ui'
 import { formatDate, formatKM, daysDiff, STATUS_STYLE, todayISO } from '../lib/format'
 import { useToast } from '../lib/useToast'
 import { requiresKmUpdate } from '../lib/kmGuard'
@@ -25,15 +27,16 @@ const EMPTY_FORM = {
   observaciones: '', nombre_ubicacion: '', ubicacion: '',
 }
 
+// Contador con el color de su estado (barra a la izquierda, ícono y cifra): en Flota se diferencian de un vistazo.
 function StatCard({ label, value, tone, bar, icon }) {
   return (
-    <div className="relative overflow-hidden bg-white border border-slate-200 rounded-xl px-4 py-2.5 pl-5">
+    <div className="relative overflow-hidden bg-white border border-slate-200 rounded-xl px-4 py-2.5 pl-5 shadow-panel">
       <div className={`absolute left-0 top-0 bottom-0 w-1 ${bar}`} />
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wide truncate">{label}</p>
+        <p className="text-xs font-bold text-slate-500 uppercase tracking-wide truncate">{label}</p>
         <Icon name={icon} className={`w-4 h-4 ${tone} opacity-70`} />
       </div>
-      <p className={`text-2xl font-black leading-tight mt-0.5 ${tone}`}>{value}</p>
+      <p className={`text-2xl font-black leading-tight mt-0.5 tabular-nums ${tone}`}>{value}</p>
     </div>
   )
 }
@@ -172,22 +175,18 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-black text-slate-800">Flota Sustitutos Renting</h1>
-          <p className="text-sm text-slate-500">Gestión administrativa y asignación de vehículos.</p>
-        </div>
+      <Encabezado icono="flota" titulo="Flota Sustitutos Renting" descripcion="Gestión administrativa y asignación de vehículos.">
         {isAdmin && (
-          <button onClick={openAdd} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-lg">
-            <Icon name="Plus" className="w-4 h-4" /> Nuevo vehículo
+          <button onClick={openAdd} className="btn-primario">
+            <Plus weight="bold" className="w-4 h-4" aria-hidden="true" /> Nuevo vehículo
           </button>
         )}
-      </div>
+      </Encabezado>
 
       {/* Contadores y filtros quedan fijos arriba al bajar por la flota (en computador; en celular ocuparian
           media pantalla). */}
-      <div className="md:sticky md:top-0 z-20 bg-slate-50 -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 mb-3 md:border-b md:border-slate-200/70">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-2">
+      <div className="md:sticky md:top-0 z-20 bg-lienzo/95 backdrop-blur -mx-4 md:-mx-8 px-4 md:px-8 pt-2 pb-3 mb-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
           <StatCard label={filterCity === 'Todas' ? 'Total flota' : `Flota ${filterCity}`} value={stats.total} tone="text-slate-800" bar="bg-slate-300" icon="Car" />
           <StatCard label="Disponibles" value={stats.disponibles} tone="text-emerald-600" bar="bg-emerald-500" icon="CheckCircle" />
           <StatCard label="En proceso" value={stats.enProceso} tone="text-amber-600" bar="bg-amber-500" icon="ClipboardList" />
@@ -197,15 +196,15 @@ export default function Dashboard() {
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Icon name="Search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar placa, cliente o admin..."
-              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <MagnifyingGlass className="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" aria-hidden="true" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar placa, cliente o admin..." aria-label="Buscar vehículo"
+              className="campo pl-10" />
           </div>
-          <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+          <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} aria-label="Filtrar por ciudad" className="campo sm:w-44">
             <option>Todas</option>
             {ciudades.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label="Filtrar por estado" className="campo sm:w-56">
             <option>Todos</option>
             {ESTADOS_VEHICULO.map((e) => <option key={e}>{e}</option>)}
           </select>
@@ -219,7 +218,7 @@ export default function Dashboard() {
       {loading ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded-xl p-4 animate-pulse">
+            <div key={i} className="panel p-4 animate-pulse">
               <div className="h-4 bg-slate-100 rounded w-1/3 mb-2" />
               <div className="h-3 bg-slate-100 rounded w-2/3 mb-4" />
               <div className="h-3 bg-slate-100 rounded w-1/2" />
@@ -227,7 +226,7 @@ export default function Dashboard() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-slate-400 py-10 text-center">Sin vehículos para este filtro.</p>
+        <p className="panel text-sm text-slate-500 py-10 text-center">Sin vehículos para este filtro.</p>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map((v) => {
@@ -239,16 +238,16 @@ export default function Dashboard() {
             return (
               <div key={v.id} role="button" tabIndex={0} onClick={() => openEdit(v)}
                 onKeyDown={(e) => { if (e.key === 'Enter') openEdit(v) }}
-                className={`text-left bg-white border border-slate-300 border-t-4 ${style.top} rounded-2xl overflow-hidden shadow-sm shadow-slate-900/10 hover:shadow-lg hover:border-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer`}>
+                className={`text-left bg-white border border-slate-300 border-t-4 ${style.top} rounded-2xl overflow-hidden shadow-sm shadow-slate-900/10 hover:shadow-lg hover:border-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-700`}>
                 <div className={`relative bg-gradient-to-b ${style.tint} border-b border-slate-200 flex items-center justify-center px-4 pt-4 pb-2`}>
                   <span className={`absolute top-2 left-2 text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-lg shadow-sm ${style.solid}`}>{v.estado}</span>
                   <VehiclePhoto vehicle={v} className="w-full h-20" soloRender />
                 </div>
                 <div className="p-4">
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-mono font-bold text-slate-800">{v.placa}</p>
-                    <p className="text-xs text-slate-500 truncate max-w-[150px]" title={v.modelo}>{v.modelo}</p>
+                    <p className="text-xs text-slate-500 truncate" title={v.modelo}>{v.modelo}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
@@ -327,7 +326,7 @@ export default function Dashboard() {
           <VehicleForm form={form} setForm={setForm} ciudades={ciudades} readOnly={!isAdmin} />
           {isAdmin && (
             <div className="mt-4 pt-4 border-t border-slate-100">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                 Foto real del vehículo (opcional, reemplaza el render genérico)
               </label>
               <input type="file" accept="image/*" onChange={(e) => {
@@ -338,7 +337,7 @@ export default function Dashboard() {
                   return
                 }
                 setFotoFile(file)
-              }} className="text-xs" />
+              }} className="block w-full text-[13px] text-slate-600 file:mr-3 file:h-9 file:px-3.5 file:rounded-lg file:border file:border-slate-300 file:bg-white file:text-[13px] file:font-bold file:text-petroleo-800 file:cursor-pointer hover:file:bg-petroleo-50" />
               {fotoFile && <p className="text-xs text-emerald-700 mt-1">{fotoFile.name} — se sube al guardar.</p>}
             </div>
           )}
@@ -359,7 +358,7 @@ export default function Dashboard() {
                   <Icon name="Trash2" className="w-4 h-4" /> Eliminar
                 </button>
               ) : <span />}
-              <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+              <button onClick={save} disabled={saving} className="btn-primario">
                 {saving && <ButtonSpinner />}
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>
@@ -389,7 +388,7 @@ export default function Dashboard() {
                 setKmPrompt(false)
                 doSave(next)
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg"
+              className="btn-primario"
             >
               Confirmar y guardar
             </button>
@@ -413,9 +412,9 @@ export default function Dashboard() {
 }
 
 function Field({ label, children }) {
-  return <label className="block text-xs font-bold text-slate-500 uppercase mb-1">{label}{children}</label>
+  return <label className="block text-[13px] font-semibold text-slate-700 mb-1">{label}{children}</label>
 }
-const inputCls = 'w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60'
+const inputCls = 'campo mt-1 font-normal'
 
 function VehicleForm({ form, setForm, ciudades, readOnly }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))

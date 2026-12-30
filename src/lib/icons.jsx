@@ -29,6 +29,10 @@ const paths = {
   TrendingUp: <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>,
   BarChart: <><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></>,
   ArrowLeft: <><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>,
+  ChevronUp: <path d="m18 15-6-6-6 6"/>,
+  ChevronDown: <path d="m6 9 6 6 6-6"/>,
+  Navigation: <polygon points="3 11 22 2 13 21 11 13 3 11"/>,
+  ExternalLink: <><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></>,
 }
 
 export function Icon({ name, className = 'w-5 h-5' }) {

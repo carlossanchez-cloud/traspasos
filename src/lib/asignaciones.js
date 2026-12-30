@@ -1,5 +1,6 @@
 import { formatDate, formatKM, diasRequeridos } from './format.js'
 import { formatCOP } from './inventario.js'
+import { sameText } from './matching.js'
 
 // Arrendamiento tercerizado (paso SQL 28): costo estimado = tarifa diaria x dias requeridos. null si falta algo.
 export const costoTercerizado = (s) => {
@@ -21,6 +22,10 @@ export const datosVehiculoAsignado = (solicitud, actual) => (
     : actual ? { ...actual, alAsignar: false } : null
 )
 
+// Ciudad desde donde hay que llevar el vehiculo asignado cuando no estaba en la ciudad de la solicitud (se trajo
+// uno disponible de otra ciudad). null si estaba en la misma ciudad, si es tercerizado o si no se sabe.
+export const trasladoDesde = (s, v) => (!s?.tercerizado && v?.ciudad && s?.ciudad && !sameText(v.ciudad, s.ciudad) ? v.ciudad : null)
+
 // Resumen en texto para compartirle la asignacion al gestor de flota (WhatsApp o Gmail).
 export function resumenAsignacion(s, v) {
   const dias = diasRequeridos(s.fecha_inicio, s.fecha_fin)
@@ -38,6 +43,7 @@ export function resumenAsignacion(s, v) {
       `Tarifa diaria: ${formatCOP(s.tarifa_diaria_tercerizado)}`,
       costoTercerizado(s) && `Costo estimado: ${formatCOP(costoTercerizado(s))}`,
     ] : [`Vehículo asignado: ${s.vehiculo_asignado_placa}${v?.modelo ? ` — ${v.modelo}` : ''}`]),
+    trasladoDesde(s, v) && `Traslado: el vehículo está en ${trasladoDesde(s, v)}, hay que llevarlo hasta ${s.ciudad}`,
     v?.tipo_vehiculo && `Tipo: ${v.tipo_vehiculo}`,
     v && `Kilometraje: ${formatKM(v.km_actual)}`,
     v?.nivel_combustible && `Combustible: ${v.nivel_combustible}`,

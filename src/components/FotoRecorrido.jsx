@@ -34,7 +34,7 @@ export default function FotoRecorrido({ fotos, setFotos, onError }) {
         </p>
         {siguiente ? (
           <button type="button" onClick={iniciar}
-            className="mt-2 w-full flex items-center justify-center gap-2 text-sm font-bold px-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">
+            className="btn-primario mt-2 w-full">
             <Icon name="Camera" className="w-4 h-4" />
             {tomadas ? `Continuar recorrido (${tomadas} de ${total})` : 'Iniciar recorrido de fotos'}
           </button>

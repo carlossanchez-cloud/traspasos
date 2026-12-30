@@ -9,7 +9,11 @@ export const CITY_COORDS = {
   'Cúcuta': [7.8939, -72.5078], 'Pasto': [1.2136, -77.2811], 'Popayán': [2.4382, -76.6132], 'Tunja': [5.5353, -73.3678],
 }
 const COLOMBIA_CENTER = [4.5709, -74.2973]
-export const cityCoords = (city) => CITY_COORDS[titleCase(city)] || COLOMBIA_CENTER
+const sinTildes = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+const POR_NOMBRE = Object.fromEntries(Object.entries(CITY_COORDS).map(([k, v]) => [sinTildes(k), v]))
+// Coordenadas de una ciudad de la lista (sin importar tildes ni mayúsculas), o null si no está.
+export const coordsConocidas = (city) => POR_NOMBRE[sinTildes(city)] || null
+export const cityCoords = (city) => coordsConocidas(city) || COLOMBIA_CENTER
 export const titleCase = (s) => (s || '').trim().charAt(0).toUpperCase() + (s || '').trim().slice(1).toLowerCase()
 
 export function distanceKm([lat1, lon1], [lat2, lon2]) {

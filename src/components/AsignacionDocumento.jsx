@@ -1,6 +1,6 @@
 import { formatDate, formatKM, diasRequeridos, isExpired } from '../lib/format'
 import { formatCOP } from '../lib/inventario'
-import { costoTercerizado } from '../lib/asignaciones'
+import { costoTercerizado, trasladoDesde } from '../lib/asignaciones'
 
 // Soporte de una asignacion de sustituto, para el PDF: logo, titulo con la placa asignada, la solicitud, las
 // observaciones y el vehiculo asignado tal como estaba al asignarlo (o sus datos actuales, si la asignacion es
@@ -61,7 +61,8 @@ export default function AsignacionDocumento({ solicitud: s, v }) {
         <Dato label="Placa">{s.vehiculo_asignado_placa}</Dato>
         <Dato label="Vehículo">{v?.modelo}</Dato>
         <Dato label="Tipo">{v?.tipo_vehiculo}</Dato>
-        <Dato label="Ciudad">{v?.ciudad}</Dato>
+        <Dato label={trasladoDesde(s, v) ? 'Ciudad de origen' : 'Ciudad'}>{v?.ciudad}</Dato>
+        {trasladoDesde(s, v) && <Dato label="Traslado">{`Llevarlo de ${trasladoDesde(s, v)} a ${s.ciudad}`}</Dato>}
         <Dato label="Kilometraje">{v ? formatKM(v.km_actual) : null}</Dato>
         <Dato label="Combustible">{v?.nivel_combustible}</Dato>
         <Dato label="SOAT vence">{vence(v?.soat)}</Dato>

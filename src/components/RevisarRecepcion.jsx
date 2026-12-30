@@ -32,7 +32,7 @@ export default function RevisarRecepcion({ vehiculo, actas, notify, onClose, onL
   const dato = (acta, campo) => (acta ? acta[campo] : null)
   const fila = (label, a, b, distinto) => (
     <tr className="border-b border-slate-100 last:border-0">
-      <td className="py-2 pr-3 text-xs font-bold text-slate-400 uppercase">{label}</td>
+      <td className="py-2 pr-3 text-[13px] text-slate-500">{label}</td>
       <td className="py-2 pr-3 text-sm font-semibold text-slate-700">{a ?? '—'}</td>
       <td className={`py-2 text-sm font-semibold ${distinto ? 'text-amber-700' : 'text-slate-700'}`}>{b ?? '—'}</td>
     </tr>
@@ -93,7 +93,7 @@ export default function RevisarRecepcion({ vehiculo, actas, notify, onClose, onL
         </>
       )}
 
-      <label className="block text-xs font-bold text-slate-500 uppercase mt-5">
+      <label className="block text-[13px] font-semibold text-slate-700 mt-5">
         Nota de la revisión (obligatoria si pasa a taller)
         <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2} placeholder="Ej.: golpe en el capó, requiere latonería"
           className="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm normal-case font-normal focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -104,7 +104,7 @@ export default function RevisarRecepcion({ vehiculo, actas, notify, onClose, onL
           {enviando === 'Taller' && <ButtonSpinner />} Hay novedad: pasa a taller
         </button>
         <button onClick={() => decidir('Disponible')} disabled={!!enviando}
-          className="flex items-center justify-center gap-1.5 text-sm font-bold px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50">
+          className="btn-primario">
           {enviando === 'Disponible' && <ButtonSpinner />} Aceptar: queda Disponible
         </button>
       </div>

@@ -95,7 +95,7 @@ function Galeria({ titulo, fotos, documento }) {
   if (!fotos.length) return null
   return (
     <div>
-      <p className="text-xs font-bold text-slate-500 uppercase mb-2" data-corte>{titulo} ({fotos.length})</p>
+      <p className="subtitulo mb-2" data-corte>{titulo} ({fotos.length})</p>
       <div className={`grid grid-cols-2 gap-2 ${documento ? '' : 'sm:grid-cols-3'}`}>
         {fotos.map((f, i) => (
           <a key={f.path} href={f.url} target="_blank" rel="noreferrer" className="block" data-corte={i >= 2 || undefined}>
@@ -111,7 +111,7 @@ function Galeria({ titulo, fotos, documento }) {
 function Firma({ titulo, url, nombre }) {
   return (
     <div data-corte>
-      <p className="text-xs font-bold text-slate-500 uppercase mb-2">{titulo}</p>
+      <p className="subtitulo mb-2">{titulo}</p>
       <img src={url} alt={titulo} className="w-full h-32 object-contain p-2 border border-slate-200 rounded-lg bg-white" />
       {nombre && <p className="text-xs text-slate-600 mt-1">{nombre}</p>}
     </div>
